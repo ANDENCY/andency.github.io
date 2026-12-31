@@ -534,6 +534,15 @@ footer{
   user-select:none;
 }
 .security{color:var(--dim);cursor:auto;gap:6px;font-size:.82rem}
+.ruleTag{
+  font-size:.8rem;
+  color:var(--muted);
+  padding:3px 10px;
+  border-radius:999px;
+  background:var(--panel-2);
+  border:1px solid var(--line-soft);
+  white-space:nowrap;
+}
 .switchBox input{position:absolute;width:1px;height:1px;opacity:0}
 .switch{
   display:block;
@@ -946,7 +955,7 @@ textarea{display:block;text-align:left;line-height:1.68;resize:vertical;margin-t
   <footer>
     <div class="security"><i data-i="shield"></i>本地计算，截图不会上传</div>
     <div class="switches">
-      <label class="switchBox"><span>数字可重复</span><input type="checkbox" id="repeat" role="switch"><span class="switch"></span></label>
+      <span class="ruleTag">各位数字互不重复</span>
       <label class="switchBox"><span>首位可为 0</span><input type="checkbox" id="leading" role="switch"><span class="switch"></span></label>
     </div>
   </footer>
@@ -962,42 +971,41 @@ textarea{display:block;text-align:left;line-height:1.68;resize:vertical;margin-t
 <script>
 'use strict';
 // Score = 5 × exact matches + unmatched digits that occur in another slot.
+// Digits are strictly distinct (no repeated digits).
 const makeGame = n => {
   const cap = 10**n, words = Array.from({length:cap}, (_,i)=>String(i).padStart(n,'0'));
-  const id = words.map((s,i)=>i), unique = [], plain = [], plainZero = [];
+  const id = words.map((s,i)=>i), unique = [], plain = [];
   const pc = new Uint8Array(1024), a=new Uint8Array(cap),b=a.slice(),c=a.slice(),d=a.slice();
   for (let i=1;i<1024;i++) pc[i] = pc[i>>1]+(i&1);
-  const m=new Uint16Array(cap),two=m.slice(),three=m.slice(),four=m.slice();
+  const m=new Uint16Array(cap),two=m.slice();
   for (const i of id) {
     a[i]=i%10; b[i]=Math.floor(i/10)%10; c[i]=Math.floor(i/100)%10; d[i]=Math.floor(i/1000)%10;
     for (const k of words[i]) {
       let v=1<<k;
-      four[i] |= three[i]&v; three[i] |= two[i]&v; two[i] |= m[i]&v; m[i] |= v;
+      two[i] |= m[i]&v; m[i] |= v;
     }
-    if (!two[i]) {unique.push(i);(i>=cap/10?plain:plainZero).push(i)}
+    if (!two[i]) {unique.push(i);if(i>=cap/10)plain.push(i)}
   }
   function score(i,j) {
     const r=(a[i]===a[j])+(b[i]===b[j])+(c[i]===c[j])+(n===4&&d[i]===d[j]);
-    let p=pc[m[i]&m[j]];
-    if (two[i]&&two[j]) p+=pc[two[i]&two[j]]+pc[three[i]&three[j]]+pc[four[i]&four[j]];
-    return r*4+p;
+    return r*4+pc[m[i]&m[j]];
   }
-  const options = (rep,z) => (rep?id:unique).filter(x=>z||x>=cap/10);
+  const options = (z=true) => (z?unique:plain).slice();
   function filter(list, r) {
     const x=+r.code,k=+r.a*5 + +r.b;
     return list.filter(i=>score(i,x)===k);
   }
-  function solve(rows,rep=true,z=true) {
-    let list=options(rep,z);
+  function solve(rows,z=true) {
+    let list=options(z);
     const path=[];
     for (const r of rows) {list = filter(list,r);path.push(list.length)}
     return {list,path};
   }
-  function suggest(list,rep=true,z=true) {
+  function suggest(list,z=true) {
     const size=list.length;
     if (!size) return null;
     if (size<=2) return list.find(x=>x>=cap/10)??list[0];
-    if (size===(rep?cap:unique.length)*(z?1:.9)) return n===4?1234:123;
+    if (size===(z?unique.length:plain.length)) return n===4?1234:123;
     const eligible = new Uint8Array(cap);
     for (const i of list) eligible[i]=1;
     const counts=new Uint16Array(25);
@@ -1011,7 +1019,7 @@ const makeGame = n => {
         if(t>max)max=t;
         if(sq+0.46*max*max>best) return;
       }
-      const penalty=(eligible[i]?0:Math.min(2.32,size*0.45))+(i<cap/10?0.4:0)+(two[i]?1.6:0);
+      const penalty=(eligible[i]?0:Math.min(2.32,size*0.45))+(i<cap/10?0.4:0);
       const loss=sq+0.46*max*max+penalty;
       if(loss<best){best=loss;choice=i}
     }
@@ -1020,9 +1028,10 @@ const makeGame = n => {
       let i=list[Math.floor(t*size/Math.min(limit,size))];
       test(i); if (best<=size+.461) return choice;
     }
-    const probes = size<16 ? plain.length : (size<90?1280:550);
-    for(let t=0;t<Math.min(probes,plain.length);t++){
-      const i=plain[(t*1871)%plain.length];
+    const pool = z ? unique : plain;
+    const probes = size<16 ? pool.length : (size<90?1280:550);
+    for(let t=0;t<Math.min(probes,pool.length);t++){
+      const i=pool[(t*1871)%pool.length];
       if (size<=limit&&eligible[i]) continue;
       test(i);
       if (best<=size+.46+Math.min(2.32,size*.45)+.0001) break;
@@ -1162,10 +1171,11 @@ const renderDigits=word=>[...word].map(num=>'<span class="digit">'+num+'</span>'
 const games={3:makeGame(3),4:makeGame(4)};
 const fixed={3:['123','456','789','965','390','831','617','508'],4:['1234','5678','7319','8093','2401','3547','6825','4950']};
 const modeName=n=>n===3?'普通三位':'进阶四位';
-const storeKey='signal.local.v2';
-function blank(){return {rows:[],rep:true,z:true,custom:''}}
+const storeKey='signal.local.v3';
+function blank(){return {rows:[],z:true,custom:''}}
 let data={mode:4,3:blank(),4:blank()},toastTimer;
-function okWord(w,n){return typeof w==='string'&&w.length===n&&/^\d+$/.test(w)}
+function hasUniqueDigits(w){return new Set(w).size===w.length}
+function okWord(w,n){return typeof w==='string'&&w.length===n&&/^\d+$/.test(w)&&hasUniqueDigits(w)}
 function okPair(a,b,n){return Number.isInteger(a)&&Number.isInteger(b)&&a>=0&&b>=0&&a+b<=n&&!(a===n-1&&b===1)}
 function okRow(r,n){return r&&okWord(r.code,n)&&okPair(r.a,r.b,n)}
 try{
@@ -1175,7 +1185,7 @@ try{
     for(const k of [3,4]){
       let s=old[k];
       if(s&&Array.isArray(s.rows)&&s.rows.length<=10&&s.rows.every(r=>okRow(r,k)))
-        data[k]={rows:s.rows.map(({code,a,b})=>({code,a,b})),rep:s.rep!==false,z:s.z!==false,custom:okWord(s.custom,k)?s.custom:''};
+        data[k]={rows:s.rows.map(({code,a,b})=>({code,a,b})),z:s.z!==false,custom:okWord(s.custom,k)?s.custom:''};
     }
   }
 }catch{}
@@ -1228,10 +1238,10 @@ function submit(){
   if($('#feedback').hidden||!okPair(...chosen,n)||!okWord(current,n))return;
   const r={code:current,a:chosen[0],b:chosen[1]};
   if(!game.filter(remaining,r).length){
-    const alt=game.solve(state.rows.concat(r),true,true).list.length;
+    const alt=!state.z&&game.solve(state.rows.concat(r),true).list.length;
     const notice=$('#notice');
     notice.classList.remove('info');
-    notice.textContent=alt?'反馈与底部的数字规则冲突。请检查是否允许重复或首位为 0。':'这组反馈与已有记录冲突。请核对数字、红圈和黄三角，或点记录修改。';
+    notice.textContent=alt?'反馈与「首位不可为 0」规则冲突，请检查底部「首位可为 0」开关。':'这组反馈与已有记录冲突。请核对数字、红圈和黄三角，或点记录修改。';
     notice.hidden=false;
     setHint('记录冲突，请核对','warn');
     return;
@@ -1244,23 +1254,23 @@ function undo(){
   state.custom=last.code;render();
   notify('已撤销 '+last.code+'，可重新录入');
 }
-function conflicts(rows,k,rep,z){
+function conflicts(rows,k,z){
   const arr=[];
-  rows.forEach((r,i)=>{if(games[k].solve(rows.filter((q,j)=>i!==j),rep,z).list.length)arr.push(i)});
+  rows.forEach((r,i)=>{if(games[k].solve(rows.filter((q,j)=>i!==j),z).list.length)arr.push(i)});
   return arr;
 }
 function render(){
   phase=0;
   n=data.mode;game=games[n];state=data[n];
-  const rows=state.rows,out=game.solve(rows,state.rep,state.z);
+  const rows=state.rows,out=game.solve(rows,state.z);
   remaining=out.list;path=out.path;
   const total=remaining.length,won=total===1,exhausted=rows.length>=10,failed=total===0;
   const terminal=won||exhausted||failed;
   const lastHit=rows.length&&rows.at(-1).a===n;
-  suggested=total?game.words[game.suggest(remaining,state.rep,state.z)]:'';
+  suggested=total?game.words[game.suggest(remaining,state.z)]:'';
   current=(!terminal&&state.custom)||suggested;
   $$('[data-mode]').forEach(btn=>btn.setAttribute('aria-pressed',+btn.dataset.mode===n));
-  $('#leading').checked=state.z;$('#repeat').checked=state.rep;
+  $('#leading').checked=state.z;
   let label=failed?'记录冲突':won?(lastHit?'验证成功':'唯一答案'):exhausted?'次数已用完':state.custom&&state.custom!==suggested?'自定义输入':rows.length===9?'最后一次建议':'推荐输入';
   if(rows.length===9&&!failed&&!won&&(!state.custom||state.custom===suggested))current=game.words[remaining[0]];
   $('#status').textContent=label;
@@ -1280,7 +1290,7 @@ function render(){
   $('.empty').hidden=!!rows.length;
   $$('.undo').forEach(b=>b.disabled=!rows.length);
   $('#manual').disabled=!!exhausted;
-  const bad=failed?conflicts(rows,n,state.rep,state.z):[];
+  const bad=failed?conflicts(rows,n,state.z):[];
   $('#records').innerHTML=rows.map((r,i)=>'<button class="cols record '+(bad.includes(i)?'conflict':'')+'" data-row="'+i+'" aria-label="编辑第 '+(i+1)+' 行，'+r.code+'，红圈 '+r.a+'，黄三角 '+r.b+'"><span class="idx">'+(i+1)+'</span><span class="combo">'+r.code+'</span><span class="ra">'+r.a+'</span><span class="rb">'+r.b+'</span><span class="ct '+(path[i]===1?'one':'')+'">'+fmt(path[i])+'</span>'+icon('pen')+'</button>').join('');
   $('#records').scrollTop=$('#records').scrollHeight;
   pairReset();paintPicks();
@@ -1294,7 +1304,7 @@ function render(){
     let title,desc,btn='',kind='success';
     if(failed){
       title='没有符合条件的数字';kind='warn';
-      desc=game.solve(rows,true,true).list.length?'现有记录与数字规则冲突，请检查页面下方的开关。':bad.length?'请优先核对第 '+bad.map(i=>i+1).join('、')+' 条记录。点选记录即可更改。':'请核对记录中的试号和两项反馈。点选记录即可更改。';
+      desc=!state.z&&game.solve(rows,true).list.length?'现有记录与「首位不可为 0」冲突，请检查页面下方的开关。':bad.length?'请优先核对第 '+bad.map(i=>i+1).join('、')+' 条记录。点选记录即可更改。':'请核对记录中的试号和两项反馈。点选记录即可更改。';
       if(bad.length)btn='<button class="outline" id="fix">核对第 '+(bad[0]+1)+' 条</button>';
     }else if(won){
       title=lastHit?'答案已验证':exhausted?'已推算出答案':'推算完成';
@@ -1335,11 +1345,11 @@ async function copyText(s){
 function showHelp(){
   openBox('使用说明',
     '<h3>'+icon('target')+'跟着推荐逐轮推算</h3><p>选择普通三位或进阶四位，把页面上方的数字输入游戏。按记录栏的顺序，分别点选红圈和黄三角的数量，系统会立即自动推算下一组建议。出现「唯一答案」后，把它填进游戏即可。</p>'+
-    '<p>'+icon('red')+' 红圈代表数字和位置都对。游戏里这一列的数字可能是绿色。<br>'+icon('yellow')+' 黄三角代表数字正确，位置不对。重复的数字按实际匹配个数计分，每个位置只算一次。</p>'+
+    '<p>'+icon('red')+' 红圈代表数字和位置都对。游戏里这一列的数字可能是绿色。<br>'+icon('yellow')+' 黄三角代表数字正确，位置不对。各位数字互不重复。</p>'+
     '<h3>'+icon('bolt')+'快捷操作</h3><p>选定红圈和黄三角两项后会自动提交并推算；再次点击已选中的单项可取消。电脑上可直接依次按两个数字键（先红后黄，例如按 0 和 2 表示 0 红 2 黄），按 Esc 清空当前已选，按 Backspace 或 Ctrl + Z 可撤销上一条。</p>'+
     '<h3>'+icon('photo')+'一次导入多条记录</h3><p>截取游戏画面，保留左侧白色试号和两列彩色数字。点「识别截图」选择原图，或直接在电脑上粘贴。核对识别结果后再导入。识别不清时请点记录更正。</p>'+
     '<p>「批量录入」里有 8 组固定试号，适合一次试完再截图。也可以直接填写反馈，或粘贴自选记录。两种模式的固定 8 组全部录完后，如仍有多个候选，再输入一次推荐就能区分。</p>'+
-    '<h3>'+icon('sliders')+'数字规则与保存</h3><p>默认保留重复数字和首位为 0 的可能性。确定游戏有额外限制时，关闭对应开关即可。推荐试号有时用于区分多个候选，本身未必是答案。</p>'+
+    '<h3>'+icon('sliders')+'数字规则与保存</h3><p>系统默认各位数字互不重复，并允许首位为 0；若游戏不允许首位为 0，关闭底部「首位可为 0」开关即可。推荐试号有时用于区分多个候选，本身未必是答案。</p>'+
     '<p>两种模式分开保存，刷新时会尝试从本机恢复。隐私窗口或部分本地文件查看器可能不保留记录。截图只在当前页面读取。</p>',
     '<button class="primary" id="dismiss">知道了</button>',true);
 }
@@ -1360,9 +1370,16 @@ function writeCustom(code){
   state.custom=code===suggested?'':code;done();render();window.scrollTo(0,0);
 }
 function changeCode(){
-  openBox('修改试号','<p>填入你在游戏里实际尝试的 '+n+' 位数字。</p><input class="codeField" type="text" aria-label="自定义试号" value="'+current+'"><p class="micro">修改只影响这一次，提交反馈后继续自动推荐。</p>',
+  openBox('修改试号','<p>填入你在游戏里实际尝试的 '+n+' 位不重复数字。</p><input class="codeField" type="text" aria-label="自定义试号" value="'+current+'"><p class="micro" id="codeHint">修改只影响这一次，提交反馈后继续自动推荐。</p>',
     '<button class="outline" id="useRec">恢复推荐</button><button class="primary" id="apply">使用这个试号</button>');
-  const el=$('.codeField');bindNumeric(el,n,()=>$('#apply').disabled=!okWord(el.value,n));
+  const el=$('.codeField'),hint=$('#codeHint');
+  const validate=()=>{
+    const dup=el.value.length===n&&!hasUniqueDigits(el.value);
+    hint.textContent=dup?'各位数字不能重复，请重新输入。':'修改只影响这一次，提交反馈后继续自动推荐。';
+    hint.style.color=dup?'var(--warn)':'';
+    $('#apply').disabled=!okWord(el.value,n);
+  };
+  bindNumeric(el,n,validate);validate();
   $('#useRec').onclick=()=>writeCustom('');
   $('#apply').onclick=()=>{if(okWord(el.value,n))writeCustom(el.value)};
   el.focus();el.select();
@@ -1391,19 +1408,23 @@ function explain(k,rows,box,doBlock=true){
   let s=data[k],g=games[k];
   box.classList.remove('warn');
   if(!rows.length){box.textContent='填写反馈即可实时推算';return false}
+  const dupRow=rows.find(r=>typeof r.code==='string'&&r.code.length===k&&!hasUniqueDigits(r.code));
+  if(dupRow){
+    box.classList.add('warn');box.textContent='试号 '+dupRow.code+' 含有重复数字，各位数字不能重复。';return false;
+  }
   if(rows.length>10||rows.some(r=>!okRow(r,k))){
     box.classList.add('warn');box.textContent=rows.length>10?'一局最多 10 次，请检查记录。':'请检查试号位数和两项反馈。';return false;
   }
-  const out=g.solve(rows,s.rep,s.z);
+  const out=g.solve(rows,s.z);
   if(!out.list.length){
     box.classList.add('warn');
-    let suspect=conflicts(rows,k,s.rep,s.z);
-    box.textContent=g.solve(rows,true,true).list.length?'与数字规则冲突，请检查重复数字和首位 0 的设置。':
+    let suspect=conflicts(rows,k,s.z);
+    box.textContent=!s.z&&g.solve(rows,true).list.length?'与「首位不可为 0」冲突，请检查页面底部的「首位可为 0」设置。':
       '记录有冲突，请核对'+(suspect.length?'第 '+suspect.map(x=>x+1).join('、')+' 行':'各行数字和反馈')+'。';
     return !doBlock;
   }
   let len=out.list.length;
-  let answer=len===1?g.words[out.list[0]]:rows.length===10?'':rows.length===9?g.words[out.list[0]]:g.words[g.suggest(out.list,s.rep,s.z)];
+  let answer=len===1?g.words[out.list[0]]:rows.length===10?'':rows.length===9?g.words[out.list[0]]:g.words[g.suggest(out.list,s.z)];
   box.innerHTML=(len===1?'唯一答案':fmt(len)+' 组候选'+(rows.length<9?' · 推荐输入':rows.length===9?' · 最后试号':''))+(answer?'<b>'+answer+'</b>':'');
   return true;
 }
@@ -1413,7 +1434,7 @@ function editRow(i){
   let fld=(val,name,size)=>'<input type="text" aria-label="'+name+'" value="'+val+'" inputmode="numeric" maxlength="'+size+'">';
   openBox(adding?'手动添加记录':'修改第 '+(i+1)+' 条记录',
     '<p>输入游戏记录中的试号和两项反馈。</p>'+
-    '<input type="text" aria-label="试号" placeholder="'+n+' 位数字" class="codeField" value="'+r.code+'">'+
+    '<input type="text" aria-label="试号" placeholder="'+n+' 位不重复数字" class="codeField" value="'+r.code+'">'+
     '<div class="inlinePick"><label><span>'+icon('red')+'红圈</span>'+fld(r.a,'红圈数量',1)+'</label><label><span>'+icon('yellow')+'黄三角</span>'+fld(r.b,'黄三角数量',1)+'</label></div><div class="preview" id="review"></div>',
     (adding?'<button class="outline" id="dismiss">取消</button>':'<button class="outline danger" id="remove">'+icon('bin')+'删除</button>')+
     '<button class="primary" id="apply">'+(adding?'添加并推算':'保存修改')+'</button>');
@@ -1423,7 +1444,9 @@ function editRow(i){
     let row={code:word.value,a:parseInt(aa.value),b:parseInt(bb.value)};
     rows=state.rows.slice();rows[adding?rows.length:i]=row;
     if(!okRow(row,n)){
-      review.textContent=pairMessage(row.a,row.b,n)||'请填入完整的 '+n+' 位试号及反馈。';
+      const dup=word.value.length===n&&!hasUniqueDigits(word.value),pmsg=pairMessage(row.a,row.b,n);
+      review.classList.toggle('warn',dup||!!pmsg);
+      review.textContent=dup?'试号中各位数字不能重复，请核对。':pmsg||'请填入完整的 '+n+' 位不重复试号及反馈。';
       $('#apply').disabled=true;return;
     }
     $('#apply').disabled=!explain(n,rows,review,remaining.length>0);
@@ -1467,7 +1490,7 @@ function batch(pasted=''){
       });
     }
     let wrong=next.find(r=>!okRow(r,n));
-    if(wrong)err='请检查 '+wrong.code+' 的红圈和黄三角。';
+    if(wrong)err=!hasUniqueDigits(wrong.code)?'试号 '+wrong.code+' 含有重复数字，各位数字不能重复。':'请检查 '+wrong.code+' 的红圈和黄三角。';
     if(err){$('#apply').disabled=true;result.className='preview warn';result.textContent=err;return}
     rows=next;$('#apply').disabled=!explain(n,rows,result);
   }
@@ -1571,7 +1594,6 @@ for(const [i,id] of [[0,'#red'],[1,'#yellow']]) $(id).onclick=e=>{
   const b=e.target.closest('[data-v]');
   if(b){phase=0;pick(i,+b.dataset.v,true)}
 };
-$('#repeat').onchange=e=>{state.rep=e.target.checked;state.custom='';render()};
 $('#leading').onchange=e=>{state.z=e.target.checked;state.custom='';render()};
 $('#help').onclick=showHelp;
 $('#restart').onclick=restart;
