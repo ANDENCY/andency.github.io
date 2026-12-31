@@ -1,0 +1,1639 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121416">
+<meta name="color-scheme" content="dark">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20x='1'%20y='1'%20width='30'%20height='30'%20rx='8.5'%20fill='%231d2126'%20stroke='%23313840'%20stroke-width='1.2'/%3E%3Ccircle%20cx='10.2'%20cy='10.2'%20r='3.2'%20fill='none'%20stroke='%23c77b7f'%20stroke-width='2.1'/%3E%3Ccircle%20cx='21.8'%20cy='10.2'%20r='2.1'%20fill='%237da69c'/%3E%3Ccircle%20cx='10.2'%20cy='21.8'%20r='2.1'%20fill='%2356606b'/%3E%3Cpath%20d='M21.8%2018.4%2025.1%2024.1H18.5Z'%20fill='none'%20stroke='%23c8a870'%20stroke-width='2'%20stroke-linejoin='round'/%3E%3C/svg%3E">
+<title>数字解码</title>
+<style>
+:root{
+  --bg:#121416;
+  --panel:#181b1f;
+  --panel-2:#1f2328;
+  --panel-hover:#262b31;
+  --line:#272c33;
+  --line-soft:#20242a;
+  --text:#e4e8ec;
+  --muted:#8f98a3;
+  --dim:#636c76;
+  --accent:#7da69c;
+  --accent-2:#9dbdb5;
+  --accent-bg:rgba(125,166,156,.10);
+  --accent-line:rgba(125,166,156,.30);
+  --accent-ink:#101715;
+  --red:#c77b7f;
+  --red-bg:rgba(199,123,127,.13);
+  --red-line:rgba(199,123,127,.46);
+  --yellow:#c8a870;
+  --yellow-bg:rgba(200,168,112,.13);
+  --yellow-line:rgba(200,168,112,.46);
+  --warn:#cfa18b;
+  --warn-bg:rgba(207,161,139,.11);
+  --warn-line:rgba(207,161,139,.32);
+  --num:"SFMono-Regular",ui-monospace,Consolas,"Liberation Mono",Menlo,monospace;
+  --shadow:0 1px 2px rgba(0,0,0,.18),0 8px 24px rgba(0,0,0,.14);
+  color-scheme:dark;
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  font-size:16px;
+  font-synthesis:weight;
+  line-height:1.5;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg);min-height:100%;scrollbar-gutter:stable}
+body{
+  min-height:100vh;
+  margin:0;
+  color:var(--text);
+  background:radial-gradient(ellipse 72% 42% at 50% 0%,rgba(125,166,156,.045),transparent 70%),var(--bg);
+  padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  font-variant-numeric:tabular-nums;
+  -webkit-font-smoothing:antialiased;
+}
+[hidden]{display:none!important}
+button,input,textarea,select{font:inherit;color:inherit;min-width:0}
+button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  font-size:.9rem;
+  font-weight:500;
+  line-height:1.3;
+  cursor:pointer;
+  transition:background .15s ease,color .15s ease,border-color .15s ease,box-shadow .15s ease,opacity .15s ease,transform .1s ease;
+  user-select:none;
+  -webkit-user-select:none;
+  touch-action:manipulation;
+  padding:0;
+  white-space:nowrap;
+  background:none;
+  border:1px solid transparent;
+  border-radius:10px;
+}
+button:active:not(:disabled){transform:translateY(1px)}
+button:disabled{cursor:default;opacity:.42}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,.switchBox:has(input:focus-visible){
+  outline:2px solid var(--accent);
+  outline-offset:2px;
+}
+b,strong{font-weight:600}
+h1,h2,h3,p{margin:0}
+h1{font-size:1.02rem;line-height:1.3;letter-spacing:.03em;font-weight:600;color:var(--text)}
+h2{font-size:.94rem;font-weight:600;display:flex;align-items:center;gap:8px;letter-spacing:.015em}
+h3{font-size:.95rem;font-weight:600}
+i[data-i]{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;line-height:1;color:inherit;font-style:normal}
+i[data-i] svg{width:1.12em;height:1.12em;flex-shrink:0}
+i[data-i="red"]{color:var(--red)}
+i[data-i="yellow"]{color:var(--yellow)}
+p{font-size:.9rem;color:var(--muted);line-height:1.72}
+
+.wrap{width:min(980px,calc(100% - 64px));margin-inline:auto}
+
+/* Header */
+header{
+  border-bottom:1px solid var(--line-soft);
+}
+.nav{
+  min-height:64px;
+  display:grid;
+  grid-template-columns:1fr auto 1fr;
+  align-items:center;
+  gap:12px;
+}
+.brand,.tools,.sectionHead,.displayTop,.displayActions,.cap,.metrics,.counter,.switches,.security,.recordActions,.rowLabel,.codeRow,.switchBox,.feedbackFoot{
+  display:flex;
+  align-items:center;
+}
+.brand{gap:10px}
+.brand svg{flex:none;display:block;border-radius:8px}
+.tools{justify-self:end;gap:14px}
+.textBtn{padding:6px 4px;color:var(--muted);font-size:.86rem;gap:6px}
+.textBtn i[data-i] svg{width:1.12em;height:1.12em}
+
+.outline,.primarySoft{
+  height:36px;
+  padding:0 13px;
+  background:var(--panel-2);
+  border:1px solid var(--line);
+  color:var(--text);
+  font-size:.86rem;
+  border-radius:9px;
+}
+.primarySoft{
+  color:var(--accent-2);
+  background:var(--accent-bg);
+  border-color:var(--accent-line);
+}
+.primary{
+  height:44px;
+  padding:0 18px;
+  background:var(--accent);
+  border-color:var(--accent);
+  color:var(--accent-ink);
+  font-size:.93rem;
+  font-weight:600;
+  border-radius:10px;
+}
+.primary:disabled{
+  background:var(--panel-2);
+  border-color:var(--line);
+  color:var(--dim);
+  opacity:1;
+}
+
+.mode{
+  display:flex;
+  background:#15181c;
+  padding:3px;
+  gap:3px;
+  border:1px solid var(--line);
+  border-radius:10px;
+}
+.mode button{
+  height:32px;
+  padding:0 14px;
+  color:var(--muted);
+  gap:5px;
+  font-size:.86rem;
+  min-width:94px;
+  border-radius:7px;
+}
+.mode span{font-size:.78rem;color:var(--dim)}
+.mode b{font-weight:600}
+.mode button[aria-pressed=true]{
+  color:var(--text);
+  background:var(--panel-2);
+  border-color:#333941;
+  box-shadow:0 1px 2px rgba(0,0,0,.22);
+}
+.mode button[aria-pressed=true] span{color:var(--muted)}
+.mode button[aria-pressed=true] b{color:var(--accent-2)}
+.scanMobile{display:none}
+
+/* Main Grid */
+.board{
+  display:grid;
+  grid-template-columns:minmax(0,1.46fr) minmax(332px,1fr);
+  gap:18px;
+  margin-top:clamp(22px,4.5vh,44px);
+  align-items:stretch;
+}
+.column{display:flex;flex-direction:column;gap:18px;min-width:0}
+.card{
+  border:1px solid var(--line);
+  border-radius:14px;
+  background:var(--panel);
+  box-shadow:var(--shadow);
+}
+
+/* Display Hero Card */
+.display{
+  padding:22px 26px 20px;
+  background:var(--panel);
+  border-color:#2b3139;
+  transition:border-color .2s ease,background .2s ease;
+}
+.display.solved{
+  border-color:var(--accent-line);
+  background:linear-gradient(180deg,rgba(125,166,156,.06) 0%,var(--panel) 100%);
+}
+.display.blocked{border-color:rgba(199,123,127,.3)}
+.displayTop{
+  justify-content:space-between;
+  gap:12px;
+  min-height:30px;
+}
+.cap{gap:7px;color:var(--accent-2)}
+.cap h2{font-size:.92rem;font-weight:550}
+.display.blocked .cap{color:var(--warn)}
+.displayActions{gap:6px;flex-shrink:0}
+.ghostPill{
+  height:30px;
+  padding:0 10px;
+  font-size:.8rem;
+  color:var(--muted);
+  background:transparent;
+  border:1px solid var(--line);
+  border-radius:8px;
+  gap:5px;
+}
+.ghostPill i[data-i] svg{width:.98em;height:.98em}
+
+.codeRow{
+  margin:22px 0 20px;
+  min-height:80px;
+}
+#code{
+  display:flex;
+  gap:11px;
+  color:var(--text);
+  border:none;
+  padding:0;
+  border-radius:12px;
+}
+.display.solved #code{color:var(--accent-2)}
+.display.blocked #code{cursor:default;opacity:1}
+.digit{
+  display:grid;
+  place-items:center;
+  width:66px;
+  height:80px;
+  border-radius:12px;
+  background:var(--panel-2);
+  border:1px solid #2e343c;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.025);
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI Variable","Segoe UI","PingFang SC",sans-serif;
+  font-size:2.25rem;
+  font-weight:600;
+  line-height:1;
+  font-variant-numeric:tabular-nums;
+  transition:border-color .15s ease,background .15s ease;
+}
+.display.solved .digit{
+  background:rgba(125,166,156,.08);
+  border-color:var(--accent-line);
+}
+#code .msg{
+  font-size:1.18rem;
+  font-weight:600;
+  white-space:normal;
+  line-height:1.5;
+  color:#d9cbc4;
+}
+
+.metrics{
+  padding-top:16px;
+  border-top:1px solid var(--line-soft);
+  font-size:.88rem;
+  color:var(--muted);
+  gap:18px;
+  white-space:nowrap;
+}
+#candidates{
+  font-weight:400;
+  gap:8px;
+  font-size:inherit;
+  color:inherit;
+  padding:2px 0;
+}
+#candidates i{font-size:.88rem;color:var(--dim)}
+.metrics strong{
+  font-size:1.15rem;
+  line-height:1.2;
+  color:var(--text);
+  font-family:var(--num);
+  font-weight:600;
+}
+.rule{height:14px;width:1px;background:var(--line)}
+.counter{gap:8px;white-space:nowrap}
+.of{margin-left:-3px;color:var(--dim);font:.92rem var(--num)}
+
+/* Feedback Card */
+.feedback,.result{
+  flex:1;
+  padding:24px 28px 22px;
+  display:flex;
+  flex-direction:column;
+}
+.sectionHead{
+  justify-content:space-between;
+  gap:10px;
+  min-height:28px;
+}
+.sectionHead h2 i{color:var(--muted)}
+.autoHint{
+  font-size:.8rem;
+  color:var(--dim);
+  padding:3px 10px;
+  border-radius:999px;
+  background:var(--panel-2);
+  border:1px solid var(--line-soft);
+  transition:color .15s ease,background .15s ease,border-color .15s ease;
+  white-space:nowrap;
+}
+.autoHint.active{
+  color:var(--accent-2);
+  background:var(--accent-bg);
+  border-color:var(--accent-line);
+}
+.autoHint.warn{
+  color:var(--warn);
+  background:var(--warn-bg);
+  border-color:var(--warn-line);
+}
+
+#pickers{display:grid;gap:14px;margin:22px 0 0}
+.picker{display:flex;align-items:center;gap:12px}
+.red{--tone:var(--red);--tint:var(--red-bg);--tone-line:var(--red-line)}
+.yellow{--tone:var(--yellow);--tint:var(--yellow-bg);--tone-line:var(--yellow-line)}
+.rowLabel{
+  font-size:.94rem;
+  min-width:132px;
+  font-weight:600;
+  align-items:flex-start;
+  gap:9px;
+  color:var(--text);
+}
+.rowLabel i{margin-top:3px}
+.rowLabel small{
+  display:block;
+  font-size:.78rem;
+  line-height:1.45;
+  color:var(--dim);
+  font-weight:400;
+  margin-top:2px;
+}
+.picks{
+  display:grid;
+  grid-auto-flow:column;
+  grid-auto-columns:minmax(0,1fr);
+  flex:1;
+  gap:8px;
+}
+.picks button{
+  height:48px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:var(--panel-2);
+  color:var(--text);
+  font-size:1.15rem;
+  font-family:var(--num);
+  font-weight:550;
+}
+.picks button[aria-pressed=true]{
+  background:var(--tint);
+  border-color:var(--tone-line);
+  color:var(--tone);
+  box-shadow:inset 0 0 0 1px var(--tone-line);
+}
+
+#notice{
+  margin-top:16px;
+  padding:9px 12px;
+  border-radius:9px;
+  background:var(--red-bg);
+  border:1px solid rgba(199,123,127,.28);
+  color:#dfb5b7;
+  font-size:.84rem;
+  line-height:1.55;
+}
+#notice.info{
+  background:var(--warn-bg);
+  border-color:var(--warn-line);
+  color:#dcc0af;
+}
+
+.feedbackFoot{
+  margin-top:auto;
+  padding-top:18px;
+  justify-content:space-between;
+  gap:10px;
+}
+.keyHint{
+  font-size:.8rem;
+  color:var(--dim);
+  line-height:1.45;
+}
+.miniUndo{display:none}
+
+/* Result Card */
+.result{justify-content:center;gap:14px}
+.result h2 i{color:var(--accent-2)}
+.result.warn h2 i{color:var(--warn)}
+.result p{font-size:.94rem}
+.resultBtns{display:flex;gap:10px;margin-top:6px}
+.result .primary,.result .outline{height:44px;flex:1}
+
+/* History Card */
+.history{
+  display:flex;
+  flex-direction:column;
+  padding:24px 22px 22px;
+  min-width:0;
+  position:relative;
+}
+.drop{
+  display:flex;
+  justify-content:flex-start;
+  text-align:left;
+  gap:13px;
+  border:1px dashed #333a42;
+  background:#15181b;
+  min-height:64px;
+  border-radius:12px;
+  padding:11px 14px;
+  margin:16px 0 10px;
+  color:var(--text);
+}
+.drop b{display:block;font-size:.9rem;font-weight:550;color:var(--text)}
+.drop small{display:block;font-size:.78rem;color:var(--dim);font-weight:400;margin-top:2px}
+.fileicon{
+  height:36px;
+  width:36px;
+  flex:none;
+  display:grid;
+  place-items:center;
+  color:var(--accent);
+  background:var(--panel-2);
+  border:1px solid var(--line);
+  border-radius:9px;
+}
+.fileicon i[data-i] svg{width:19px;height:19px}
+.addPhoto{margin-left:auto;color:var(--dim)}
+
+.cols{
+  display:grid;
+  grid-template-columns:.72fr 1.5fr .78fr .78fr 1.22fr 22px;
+  align-items:center;
+  gap:0;
+  text-align:center;
+}
+.recordTop{
+  border-bottom:1px solid var(--line-soft);
+  height:38px;
+  color:var(--dim);
+  font-size:.8rem;
+}
+.recordTop i[data-i] svg{width:15px;height:15px}
+#records{
+  position:relative;
+  max-height:288px;
+  overflow:auto;
+  scrollbar-width:thin;
+  scrollbar-color:#343b43 transparent;
+  scroll-behavior:smooth;
+}
+#records .record{
+  width:100%;
+  border:0;
+  border-bottom:1px solid var(--line-soft);
+  border-radius:0;
+  height:41px;
+  font-family:var(--num);
+  font-size:.98rem;
+  font-weight:550;
+  color:var(--text);
+}
+.record .idx{color:var(--dim);font-size:.82rem;font-weight:400}
+.record .combo{letter-spacing:.08em}
+.record .ra{color:var(--red)}
+.record .rb{color:var(--yellow)}
+.record .ct{color:var(--muted);font-size:.88rem;font-weight:500}
+.record .ct.one{color:var(--accent-2);font-weight:600}
+.record i{font-size:.72rem;color:var(--dim);opacity:.45;transition:opacity .14s ease,color .14s ease}
+#records .conflict{background:rgba(199,123,127,.09)}
+.record.conflict .ct{color:var(--red)}
+
+.empty{
+  margin:auto;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  flex:1;
+  min-height:190px;
+  padding:20px 0;
+  gap:6px;
+}
+.emptyIcon{
+  width:42px;
+  height:42px;
+  border-radius:12px;
+  background:var(--panel-2);
+  border:1px solid var(--line-soft);
+  display:grid;
+  place-items:center;
+  color:var(--dim);
+  margin-bottom:4px;
+}
+.empty strong{font-size:.9rem;color:var(--muted);font-weight:550}
+.empty p{font-size:.82rem;color:var(--dim)}
+
+.recordActions{margin-top:auto;padding-top:16px;gap:10px}
+.recordActions .outline{flex:1;height:40px;font-size:.88rem;color:var(--muted)}
+
+/* Footer & Switches */
+footer{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:20px 2px 32px;
+  gap:16px;
+}
+.switches{gap:22px}
+.switchBox,.security{
+  color:var(--muted);
+  font-size:.84rem;
+  gap:9px;
+  position:relative;
+  cursor:pointer;
+  white-space:nowrap;
+  user-select:none;
+}
+.security{color:var(--dim);cursor:auto;gap:6px;font-size:.82rem}
+.switchBox input{position:absolute;width:1px;height:1px;opacity:0}
+.switch{
+  display:block;
+  border-radius:12px;
+  background:#2d333b;
+  height:20px;
+  width:36px;
+  transition:background .16s ease;
+  padding:3px;
+}
+.switch::after{
+  display:block;
+  content:'';
+  width:14px;
+  height:14px;
+  border-radius:50%;
+  background:#c9d0d8;
+  transition:transform .16s ease,background .16s ease;
+}
+.switchBox input:checked+.switch{background:var(--accent)}
+.switchBox input:checked+.switch::after{transform:translateX(16px);background:var(--accent-ink)}
+
+/* Hover states */
+@media(hover:hover){
+  .outline:hover:not(:disabled),.iconBtn:hover,.mode button[aria-pressed=false]:hover,.ghostPill:hover{
+    background:var(--panel-hover);
+    color:var(--text);
+    border-color:#3a414a;
+  }
+  .picks button:hover{
+    color:var(--tone);
+    border-color:var(--tone-line);
+    background:var(--panel-hover);
+  }
+  .picks button[aria-pressed=true]:hover{background:var(--tint)}
+  .textBtn:hover:not(:disabled),#candidates:hover,#candidates:hover strong,#candidates:hover i{color:var(--accent-2)}
+  .primary:hover:not(:disabled){background:#8cb4aa;border-color:#8cb4aa}
+  .primarySoft:hover,.drop:hover{border-color:var(--accent-line);background:var(--accent-bg)}
+  .drop:hover .fileicon{border-color:var(--accent-line)}
+  #code:hover:not(:disabled) .digit{border-color:var(--accent-line);background:#24292e}
+  #records .record:hover{background:rgba(255,255,255,.025)}
+  #records .record:hover i{opacity:.95;color:var(--muted)}
+  .switchBox:hover{color:var(--text)}
+}
+
+/* Modal */
+dialog{
+  width:min(450px,calc(100vw - 28px));
+  max-width:none;
+  max-height:calc(100dvh - 32px);
+  padding:0;
+  border:1px solid #30363e;
+  border-radius:16px;
+  background:var(--panel);
+  color:var(--text);
+  box-shadow:0 24px 80px rgba(0,0,0,.55);
+  overflow:hidden;
+}
+dialog[open]{display:flex;flex-direction:column}
+dialog.wide{width:min(590px,calc(100vw - 28px))}
+dialog::backdrop{background:rgba(9,11,13,.72);backdrop-filter:blur(5px)}
+body:has(dialog[open]){overflow:hidden}
+.modalHead,#modalFoot{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:16px 22px;
+  flex:none;
+}
+.modalHead{padding-bottom:12px}
+.iconBtn{height:34px;width:34px;flex:none;color:var(--muted);border-radius:8px}
+#modalBody{
+  overflow:auto;
+  padding:4px 22px 18px;
+  scrollbar-width:thin;
+  scrollbar-color:#343b43 transparent;
+}
+#modalFoot{padding-top:14px;border-top:1px solid var(--line-soft)}
+#modalFoot:empty{display:none}
+#modalFoot button{height:42px;font-size:.9rem}
+#modalFoot .outline{min-width:92px}
+#modalFoot .primary{flex:1}
+#modalFoot .danger{color:var(--red)}
+#modalBody p+p{margin-top:9px}
+#modalBody h3{display:flex;align-items:center;gap:8px;margin:16px 0 6px;color:var(--text)}
+#modalBody h3:first-child{margin-top:0}
+#modalBody h3 i{color:var(--accent)}
+
+input[type=text],textarea,select{
+  width:100%;
+  border-radius:10px;
+  padding:10px;
+  background:#131619;
+  border:1px solid var(--line);
+  outline:none;
+  color:var(--text);
+  font-size:.96rem;
+  line-height:1.3;
+  text-align:center;
+}
+input[type=text],textarea{font-family:var(--num);font-weight:500}
+input[type=text]:focus,textarea:focus,select:focus{
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px rgba(125,166,156,.14);
+}
+input.codeField{
+  font-size:1.6rem;
+  letter-spacing:.18em;
+  margin:12px 0 6px;
+  padding-left:1.1em;
+}
+.inlinePick{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.inlinePick label span{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:.86rem;margin-bottom:6px}
+.inputGrid{
+  display:grid;
+  grid-template-columns:1.55fr 1fr 1fr;
+  align-items:center;
+  gap:8px;
+  margin-top:8px;
+  text-align:center;
+}
+.inputGrid i{font-size:.95rem}
+.inputGrid .outline{font:550 .96rem var(--num);letter-spacing:.07em;height:38px}
+.inputGrid span{font-size:.84rem;color:var(--muted)}
+.inputGrid input{text-align:center;padding:8px 2px;min-height:38px}
+.inputGrid input.needs{border-color:var(--yellow-line)}
+.inputGrid input.problem{border-color:var(--red)}
+.inputGrid .pairInput{grid-column:2/4}
+.inputGrid.photoRow{
+  grid-template-columns:minmax(0,1.8fr) minmax(68px,1.12fr) minmax(36px,.72fr) minmax(36px,.72fr) 26px;
+  gap:7px;
+}
+.photoRow canvas{width:100%;border-radius:4px;display:block}
+.photoRow .iconBtn{width:26px;height:32px}
+.joinedTitle{grid-column:2/4;display:flex;justify-content:center;align-items:center;gap:6px}
+.joinedTitle i:nth-of-type(2){margin-left:10px}
+
+.preview{
+  color:#bcc8c5;
+  font-size:.88rem;
+  background:var(--accent-bg);
+  border:1px solid var(--accent-line);
+  border-radius:10px;
+  padding:9px 13px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  line-height:1.45;
+}
+.preview b{font-family:var(--num);font-size:1.25rem;letter-spacing:.06em;color:var(--accent-2)}
+.preview.warn{color:#deb8a4;background:var(--warn-bg);border-color:var(--warn-line)}
+#modalFoot.withPreview{flex-wrap:wrap}
+#modalFoot .preview{width:100%;order:-1}
+.micro{font-size:.84rem;color:var(--muted)}
+.strong{color:var(--text)}
+.altCodes{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.altCodes button{font-family:var(--num);letter-spacing:.07em;height:38px;padding:0 12px;color:var(--accent-2)}
+.slotInfo{display:grid;gap:6px;margin-bottom:14px}
+.slotInfo div{display:flex;align-items:center;gap:14px}
+.slotInfo span{color:var(--muted);font-size:.86rem}
+.slotInfo b{letter-spacing:.22em;color:var(--accent-2);font-family:var(--num)}
+textarea{display:block;text-align:left;line-height:1.68;resize:vertical;margin-top:10px}
+.subtabs{display:flex;gap:4px;background:#131619;padding:3px;border:1px solid var(--line-soft);border-radius:10px;margin:0 0 12px}
+.subtabs button{flex:1;height:35px;color:var(--muted);border-radius:7px;font-size:.88rem}
+.subtabs button.active{background:var(--panel-2);color:var(--text);border-color:#343a42}
+
+/* Toast & Dragmask */
+#toast{
+  position:fixed;
+  top:auto;
+  bottom:max(20px,env(safe-area-inset-bottom));
+  left:50%;
+  width:max-content;
+  max-width:88vw;
+  transform:translate(-50%,8px);
+  background:#23282e;
+  color:var(--text);
+  box-shadow:0 8px 28px rgba(0,0,0,.38);
+  border:1px solid #383f48;
+  border-radius:10px;
+  font-size:.88rem;
+  text-align:center;
+  opacity:0;
+  pointer-events:none;
+  z-index:200;
+  padding:10px 16px;
+  transition:opacity .16s ease,transform .16s ease;
+}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.dragmask{
+  position:fixed;
+  inset:14px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  z-index:20;
+  background:rgba(18,20,22,.92);
+  border:1.5px dashed var(--accent);
+  border-radius:16px;
+  color:var(--accent-2);
+  font-size:1.15rem;
+  pointer-events:none;
+}
+
+/* Responsive */
+@media(max-width:1020px){
+  .wrap{width:calc(100% - 40px)}
+  .board{gap:16px;grid-template-columns:minmax(0,1.42fr) minmax(308px,1fr)}
+  .column{gap:16px}
+  .display,.feedback,.result{padding-inline:22px}
+  .history{padding-inline:18px}
+  .digit{width:60px;height:74px;font-size:2.05rem}
+  #code{gap:9px}
+  .rowLabel{min-width:120px}
+  .picks{gap:7px}
+  .mode button{padding:0 12px;min-width:86px}
+  .tools{gap:12px}
+}
+@media(max-width:860px){
+  #help span{display:none}
+  #help{width:34px;height:36px}
+  .digit{width:56px;height:70px;font-size:1.9rem}
+}
+@media(max-width:780px){
+  html{scrollbar-gutter:auto}
+  .wrap{width:min(540px,calc(100% - 32px))}
+  header{border-bottom:none}
+  .nav{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:"brand tools" "mode scan";
+    padding:16px 0 14px;
+    gap:12px 10px;
+    min-height:0;
+  }
+  .nav .brand{grid-area:brand;gap:9px}
+  .nav .tools{grid-area:tools;gap:8px}
+  .nav .mode{grid-area:mode;width:100%}
+  .nav .scanMobile{grid-area:scan;display:inline-flex;height:38px;padding:0 14px;font-size:.86rem;border-radius:10px}
+  .brand svg{width:26px;height:26px}
+  h1{font-size:1rem}
+  #restart{padding:0 11px;height:34px;font-size:.84rem}
+  .mode button{flex:1;min-width:0;height:32px;padding:0 10px;font-size:.86rem}
+  .board{margin:0;display:flex;flex-direction:column;gap:14px}
+  .column{gap:14px}
+  .card{border-radius:14px}
+  .display{padding:18px 18px 16px}
+  .feedback,.history,.result{padding:18px}
+  .codeRow{min-height:0;margin:16px 0 14px}
+  .digit{width:clamp(48px,14vw,64px);height:clamp(60px,17vw,78px);font-size:clamp(1.65rem,6vw,2.15rem);border-radius:10px}
+  .metrics{padding-top:13px;font-size:.84rem;gap:14px}
+  .metrics strong{font-size:1.06rem}
+  .rowLabel{min-width:0;width:76px;align-items:center;font-size:.9rem;gap:6px}
+  .rowLabel i{margin-top:0}
+  .rowLabel small{display:none}
+  .picker{gap:8px}
+  .picks{gap:7px}
+  .picks button{height:48px;font-size:1.14rem}
+  #pickers{gap:12px;margin-top:16px}
+  .feedbackFoot{padding-top:14px}
+  .keyHint{display:none}
+  .miniUndo{display:inline-flex;width:100%;height:40px;color:var(--muted)}
+  .drop{display:none}
+  .empty{min-height:110px;padding:12px 0}
+  .emptyIcon{width:34px;height:34px;border-radius:9px}
+  #records{max-height:none}
+  .recordTop{height:36px}
+  footer{flex-direction:column-reverse;gap:14px;padding:18px 0 24px}
+  .switches{width:100%;justify-content:space-around;gap:10px}
+  #modalFoot.withPreview{gap:8px;padding-top:10px}
+}
+@media(max-width:440px){
+  .wrap{width:calc(100% - 24px)}
+  .display,.feedback,.history,.result{padding:15px}
+  #copy span{display:none}
+  #copy{padding:0;width:30px}
+  .ghostPill{font-size:.8rem;padding:0 8px}
+  #code{gap:8px}
+  .rowLabel{width:66px;font-size:.85rem;gap:4px}
+  .picks{gap:5px}
+  .picks button{height:45px;font-size:1.08rem}
+  .autoHint{font-size:.75rem;padding:2px 8px}
+  .modalHead,#modalFoot{padding:13px 16px}
+  #modalBody{padding:4px 16px 14px}
+  .inputGrid.photoRow{grid-template-columns:minmax(0,1.5fr) 59px 35px 35px 23px;gap:4px}
+  .inputGrid.photoRow .iconBtn{width:23px}
+  .joinedTitle{gap:4px;white-space:nowrap}
+  .joinedTitle i:nth-of-type(2){margin-left:5px}
+  .fixedHeading>span:first-child b{display:none}
+}
+@media(max-height:660px) and (min-width:781px){
+  .nav{min-height:56px}
+  .board{margin-top:16px}
+  .column{gap:14px}
+  .display,.feedback,.history,.result{padding-top:16px;padding-bottom:16px}
+  .codeRow{margin:14px 0;min-height:66px}
+  .digit{height:66px;width:56px;font-size:1.9rem}
+  #pickers{margin-top:14px;gap:10px}
+  .picks button{height:44px}
+  .drop{min-height:54px;margin:10px 0 6px}
+  .empty{min-height:120px}
+  #records{max-height:220px}
+  footer{padding:14px 2px}
+}
+@media(max-height:740px){
+  .inputGrid{margin-top:5px}
+  .inputGrid .outline,.inputGrid input{height:35px;min-height:35px;padding-block:4px}
+  .subtabs{margin-bottom:8px}
+  .subtabs button{height:32px}
+  .modalHead{padding-top:11px;padding-bottom:6px}
+  #modalFoot.withPreview{gap:7px;padding-top:9px;padding-bottom:10px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <div class="brand">
+      <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <rect x="1" y="1" width="30" height="30" rx="8.5" fill="#1d2126" stroke="#313840" stroke-width="1.2"/>
+        <circle cx="10.2" cy="10.2" r="3.2" stroke="#c77b7f" stroke-width="2.1"/>
+        <circle cx="21.8" cy="10.2" r="2.1" fill="#7da69c"/>
+        <circle cx="10.2" cy="21.8" r="2.1" fill="#56606b"/>
+        <path d="M21.8 18.4 25.1 24.1H18.5Z" stroke="#c8a870" stroke-width="2" stroke-linejoin="round"/>
+      </svg>
+      <h1>数字解码</h1>
+    </div>
+    <div class="mode" role="group" aria-label="位数">
+      <button data-mode="3"><span>普通</span><b>三位</b></button>
+      <button data-mode="4"><span>进阶</span><b>四位</b></button>
+    </div>
+    <div class="tools">
+      <button id="help" class="textBtn" aria-label="使用说明" title="使用说明"><i data-i="help"></i><span>使用说明</span></button>
+      <button id="restart" class="outline"><i data-i="restart"></i>新一局</button>
+    </div>
+    <button class="scanMobile primarySoft scanAction"><i data-i="photo"></i>识别截图</button>
+  </div>
+</header>
+<main class="wrap">
+  <div class="board">
+    <div class="column">
+      <section class="card display" id="display">
+        <div class="displayTop">
+          <div class="cap"><i data-i="target" id="statusIcon"></i><h2 id="status">推荐输入</h2></div>
+          <div class="displayActions">
+            <button class="ghostPill" id="editCode"><i data-i="pen"></i><span>修改数字</span></button>
+            <button class="ghostPill" id="copy" title="复制数字" aria-label="复制数字"><i data-i="copy"></i><span>复制</span></button>
+          </div>
+        </div>
+        <div class="codeRow" aria-live="polite">
+          <button id="code" aria-label="复制数字"></button>
+        </div>
+        <div class="metrics">
+          <button id="candidates"><span>剩余候选</span><strong id="poolSize"></strong><i data-i="eye"></i></button>
+          <span class="rule"></span>
+          <div class="counter"><span>剩余次数</span><strong id="chances"></strong><span class="of">/ 10</span></div>
+        </div>
+      </section>
+      <section class="card feedback" id="feedback">
+        <div class="sectionHead">
+          <h2>录入反馈</h2>
+          <span class="autoHint" id="pickHint" aria-live="polite">点选两项自动推算</span>
+        </div>
+        <div id="pickers">
+          <div class="picker red">
+            <div class="rowLabel"><i data-i="red"></i><div>红圈<small>数字和位置都对</small></div></div>
+            <div class="picks" id="red" role="group" aria-label="红圈，数字和位置都对"></div>
+          </div>
+          <div class="picker yellow">
+            <div class="rowLabel"><i data-i="yellow"></i><div>黄三角<small>数字对，位置错</small></div></div>
+            <div class="picks" id="yellow" role="group" aria-label="黄三角，数字对，位置错"></div>
+          </div>
+        </div>
+        <div id="notice" role="alert" hidden></div>
+        <div class="feedbackFoot">
+          <span class="keyHint">键盘按 0–4 依次录入（先红后黄）· Backspace 撤销</span>
+          <button class="miniUndo outline undo" title="撤销上一条" aria-label="撤销上一条"><i data-i="undo"></i>撤销上一条</button>
+        </div>
+      </section>
+      <section id="result" class="card result" hidden></section>
+    </div>
+    <section class="card history">
+      <div class="sectionHead">
+        <h2>历史记录</h2>
+        <button class="textBtn undo"><i data-i="undo"></i>撤销</button>
+      </div>
+      <button class="drop scanAction">
+        <span class="fileicon"><i data-i="photo"></i></span>
+        <span><b>识别截图</b><small>拖入图片或 Ctrl + V 粘贴</small></span>
+        <i data-i="plus" class="addPhoto"></i>
+      </button>
+      <div class="recordTop cols"><span>轮次</span><span>输入数字</span><i data-i="red" title="红圈"></i><i data-i="yellow" title="黄三角"></i><span>候选</span><span></span></div>
+      <div id="records" aria-label="历史记录列表"></div>
+      <div class="empty" id="empty">
+        <div class="emptyIcon" aria-hidden="true"><i data-i="list"></i></div>
+        <strong>暂无记录</strong>
+        <p>点选左侧反馈后自动记入</p>
+      </div>
+      <div class="recordActions">
+        <button id="manual" class="outline"><i data-i="plus"></i>手动添加</button>
+        <button id="batch" class="outline"><i data-i="list"></i>批量录入</button>
+      </div>
+    </section>
+  </div>
+  <footer>
+    <div class="security"><i data-i="shield"></i>本地计算，截图不会上传</div>
+    <div class="switches">
+      <label class="switchBox"><span>数字可重复</span><input type="checkbox" id="repeat" role="switch"><span class="switch"></span></label>
+      <label class="switchBox"><span>首位可为 0</span><input type="checkbox" id="leading" role="switch"><span class="switch"></span></label>
+    </div>
+  </footer>
+</main>
+<input type="file" id="file" accept="image/*" hidden>
+<dialog id="modal" aria-labelledby="modalTitle">
+  <div class="modalHead"><h2 id="modalTitle"></h2><button class="iconBtn" aria-label="关闭" id="close"><i data-i="x"></i></button></div>
+  <div id="modalBody"></div>
+  <div id="modalFoot"></div>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+<div class="dragmask" hidden><i data-i="photo"></i>松开即可识别截图</div>
+<script>
+'use strict';
+// Score = 5 × exact matches + unmatched digits that occur in another slot.
+const makeGame = n => {
+  const cap = 10**n, words = Array.from({length:cap}, (_,i)=>String(i).padStart(n,'0'));
+  const id = words.map((s,i)=>i), unique = [], plain = [], plainZero = [];
+  const pc = new Uint8Array(1024), a=new Uint8Array(cap),b=a.slice(),c=a.slice(),d=a.slice();
+  for (let i=1;i<1024;i++) pc[i] = pc[i>>1]+(i&1);
+  const m=new Uint16Array(cap),two=m.slice(),three=m.slice(),four=m.slice();
+  for (const i of id) {
+    a[i]=i%10; b[i]=Math.floor(i/10)%10; c[i]=Math.floor(i/100)%10; d[i]=Math.floor(i/1000)%10;
+    for (const k of words[i]) {
+      let v=1<<k;
+      four[i] |= three[i]&v; three[i] |= two[i]&v; two[i] |= m[i]&v; m[i] |= v;
+    }
+    if (!two[i]) {unique.push(i);(i>=cap/10?plain:plainZero).push(i)}
+  }
+  function score(i,j) {
+    const r=(a[i]===a[j])+(b[i]===b[j])+(c[i]===c[j])+(n===4&&d[i]===d[j]);
+    let p=pc[m[i]&m[j]];
+    if (two[i]&&two[j]) p+=pc[two[i]&two[j]]+pc[three[i]&three[j]]+pc[four[i]&four[j]];
+    return r*4+p;
+  }
+  const options = (rep,z) => (rep?id:unique).filter(x=>z||x>=cap/10);
+  function filter(list, r) {
+    const x=+r.code,k=+r.a*5 + +r.b;
+    return list.filter(i=>score(i,x)===k);
+  }
+  function solve(rows,rep=true,z=true) {
+    let list=options(rep,z);
+    const path=[];
+    for (const r of rows) {list = filter(list,r);path.push(list.length)}
+    return {list,path};
+  }
+  function suggest(list,rep=true,z=true) {
+    const size=list.length;
+    if (!size) return null;
+    if (size<=2) return list.find(x=>x>=cap/10)??list[0];
+    if (size===(rep?cap:unique.length)*(z?1:.9)) return n===4?1234:123;
+    const eligible = new Uint8Array(cap);
+    for (const i of list) eligible[i]=1;
+    const counts=new Uint16Array(25);
+    let best=Infinity,choice=-1;
+    function test(i) {
+      counts.fill(0);
+      let sq=0,max=0;
+      for(let k=0;k<size;k++){
+        const t=++counts[score(i,list[k])];
+        sq+=2*t-1;
+        if(t>max)max=t;
+        if(sq+0.46*max*max>best) return;
+      }
+      const penalty=(eligible[i]?0:Math.min(2.32,size*0.45))+(i<cap/10?0.4:0)+(two[i]?1.6:0);
+      const loss=sq+0.46*max*max+penalty;
+      if(loss<best){best=loss;choice=i}
+    }
+    const limit=size>500?180:size>100?360:size>40?450:800;
+    for(let t=0;t<Math.min(limit,size);t++) {
+      let i=list[Math.floor(t*size/Math.min(limit,size))];
+      test(i); if (best<=size+.461) return choice;
+    }
+    const probes = size<16 ? plain.length : (size<90?1280:550);
+    for(let t=0;t<Math.min(probes,plain.length);t++){
+      const i=plain[(t*1871)%plain.length];
+      if (size<=limit&&eligible[i]) continue;
+      test(i);
+      if (best<=size+.46+Math.min(2.32,size*.45)+.0001) break;
+    }
+    return choice;
+  }
+  return {n,words,score,filter,options,solve,suggest,unique};
+};
+
+// Local digit reader for the game's two colored score columns and white guesses.
+const glyphs=["10001eff500004ffff60004fffff60005fffff5010289fff6010005fff5020006fff6010006fff6000006fff6000006fff6000006fff5000006fff6000006fff5000006fff6010006fff5010006fff602","2009ffffa1009ffffffc00dfffffff51fffc9fff81fff93fff82fef76fff717654dfff200000fffc00000dfff300007fff600005fffb00001dfff000008fff821201efffffff71ffffffff72efffffff7","304dffff6000fffffff404fffffff909fff2dffc08bbb0dffc000007fffb00008ffff500007fffe100006efff8000001fffc0cffe0dffd2bffe0dffc4bfff1effc35fffffff610ffffffe2003dfffe300","4006fffff0000dfffff0000ffffff0001ffffff0006ffffff000cffffff001fffcfff102ffdafff007ff88fff00fff47fff00fff29fff10fffffffff0fffffffff07767cfff7000008fff0000007ffe00","5afffffff01afffffff11afffffff10bfff544413afffaca213affffffd13bfffffff33bfff3fff9434432effc401212fffd4fffc1fffe4fffd2fffc4fffe3fff93ffffffff427ffffffd1127ffffd401","6118efffb3019ffffffe00dfffffff43effa5fff43fff92aa933fffa221003fffffff514ffffffff44ffffffff64fffa8fff94fff96fff94fff97fff93fffa8fff72efffffff21affffffb012affffb20","77fffffffd27fffffffd25cdddfffd110105fff920000bfff500102fffe110017fff701100bfff200113fffe100018fff710100dfff001201fffd100014fffa100109fff800100dfff400000efff30000","817efffd4008fffffff10ffffffff81fffe3fffa0fffd3fffa0dfffdfff604ffffffd119fffffff21efff9fff70fffb3fffb0fffa2fffa0fffb2fffa0ffff9fff80bfffffff303ffffffe0008efffd310","7dfffffff80cfffffff809dddefff911000bfff320000effe040006fff910000dffe210001fffc000018fff700000efff200102fffc000505fff7000609fff500050dfff200011ffff010002fffe00000","301aeffe7000affffff801fffffffe02fff9bfff44ddd69fff400012efff30002ffffb00002ffff600002efffe110000ffff35ffe29fff46fff18fff45ffe2afff31fffffffd10cffffff8003dffffa00","100009ffd00000afffc0000effffd0000effffd0000bafffc000001fffd000002fffc000002fffc000002fffc000002fffd000002fffc000002fffc000002fffc000002fffc000002fffc000002fffd00","902dfffd3003fffffff108fffffff80efff4fffd0fffe1ffff0fffd1ffff0ffff7ffff0bffffffff04ffffffff005cbcffff000000ffff0affd1effe0bffd2effb08fffefff704fffffff1007efffe500","815dffeb1007ffffffe00efffffff70efff4fff93fffe2fffa5efffcfff766ffffffd057ffffffd06efffbfff65fffe1fff95fffc0effa5fffc0fffa5ffff7fff85cfffffff304ffffffd000affffe500","0007effe60008ffffff800efffffff13fffabfff55fff78fff66fff77fff65fff78fff66fff78fff65fff78fff65fff78fff75fff78fff75fff78fff65fff78fff60ffffffff30bffffffc001cffffc10","900bdefd6000dffffff603fffffffc09fff7cfff2bfff49fff3bfff4afff3afff9dfff26ffffffff21ffffffff202cdddfff3000009fff46fff1afff36fff3bffe24fffdfffd10fffffff5003effffa00","303cffea0003ffffffd00cfffffff10ffff4fff70edec2fff8000009fff80000cffff00000dfffc00000bffff2000007fff70ffe92fff80fff81fff90fff92fff60ffffdfff207ffffffd001bffffd100","201bded90002efffffd007fffffff90dfffbffff0efff1efff0eefe1effe0aa996fff9000009fff100004fffb00001fffe10000dfff500406fff700082fffd000088fffffffd6cfffffffe0efffffffd0","40009ddde90000fffffb0004fffffb0008fffffa000bfffffb000ffffffb005ffdfffb007ff9fffb00cff4fffb00eff1fffb04ffc0effb08fffeffff78ffffffff96bcbbffff600000fffb000000fffb0","0009cdeb2000dffffff203fffffff909fff5effe0cfff1cffe1bfff0cffe1cfff1dfff1cfff1dffe1cfff0cffe1cfff1cffe2bfff1cffe1cfff1cffe1cfff2dffe15fffdfffc01fffffff6008effffb00","10000aed400001cfff50003fffff50004fffff50004edfff5000006fff5000006fff5000006fff5000005fff5000006fff5000006fff5000006fff5000006fff5000006fff5000006fff5000006fff500","303accb70004ffffffb00cfffffff00efff5fff70ffff1fff8021218fff70000bffff10000efffc00001dffff0000009fff70eeda1fff93fff91fff84fffa2fff84ffffcfff229ffffffe001efffff200","50acccccca00effffffe00effffffe00effc888700dff9770000effffff500effffffe00effbdfff4078927fff6000007fff73eee16fff74fff27fff84fff77fff42fffdefff30dffffffc003ffffff20","4000abccb40004fffff40009fffff5000dfffff5000efffff5005ffffff500dffcfff500fff8fff500fff4fff505ffc3fff50aff74fff50dffddfffd2effffffff2bcccdfffe200003fff5000004fff50","78cbcccbb60cfffffff80aefeffff8000009fff500000cfff100004fffc00000afff200000fffd000005fff800000efff300000fffe000003fffa000008fff600000bfff300000ffff000002fffe00000","6018aaa72001cfffffe006fffffff70bfff3eff73dffe1dfe75ffff000110ffffbba400ffffffff20ffffffff90ffff5ffff3fffe1efff4ffff1ffff4fffe1fffe1bfffcfff707fffffff000bfffff900","80069aa950009ffffff900fffffffe23fffbcfff45fff77fff40fffcdfff30cffffffc009ffffff800ffffffff13fff8afff44fff25fff54fff15fff41fff9bfff40ffffffff20affffffb002fffffe20","2005aba820009ffffff302fffffffc16fffeffff18fff5afff2aeff3afff28cbb4dffe000003fff800000dfff200007fff800005fffd00000effc00000cfff400011ffffffff27ffffffff29ffffffff2","56aaabaaa009fffffff109fffffff10afffb99a00affe5630009ffffff900afffffff009fffafff807ab71fffb000001fffd0ccc71fffe0fffb1fffd0fffd2fffa0ffffafff609fffffff100ffffff800","40038999800009fffff0000efffff0001fffffe0204ffffff030affffff020fffdffe022fffaffe017ffcafff00bff69fff00fff19ffe00fff9dfff80fffffffff1eeeefffff00000affe0000008ffe00","9003789830003ffffff900bffffffe12effcafff63fff93fff82fffa2fff82fffb6fff81ffffffff80bfffffff802effffff9000223fff9077743fff71eff74fff70effddfff30cffffffd002ffffff40","518899999303fffffff703fffffff602fffcaaa402fff3550013ffffffc002fffffff712fffbfffc22bcc0cffd300000bfff37aaa0bfff3bfff0bffe3bfff0cffd2afff9fffc03fffffff600cfffffd00","001698840000efffff9009fffffff20ffff6fff90fffd1fffd0fffe1fffc0fffd1fffb0fffd2fffc0fffd1fffc0fffd1fffc0fffd1fffc0fffd1fffc0fffd1fffc0ffffbfff807ffffffe100dfffff900","0027dfeda2106effffec21bffffffe53eefc9ffe84effb8fff84fffa8fff84fffa8fff84fffa7fff84fffa7fff94effa7eff94effa7eff83effb8fff83effcaffe81cffffffe406dfffffb2017deeea30","100023cdc210015cfee31006efffe31016efffe31014beffe3100229ffe3100029ffe3100019ffe3000019ffd2000019ffe3000018ffd2000018efe3000019ffe3100019fff3100019ffe2100017eec31","2007ceeda1007eeeefe900beeffeee50ddeb8eed80dee94eee81ccd95efd605543aeed400001eeec00000aeed300007edd610003deeb00001beed100008dfe932210ceeeeeed70cdeeeedd71cdeddddc7","100003ddd100006deec10008ddeed10008dfeed200059befd200000aeed200000aeed100000aeed100000aeed2000009eed200000aeed200000aeed200000aeed200000aeed200000addc2000009ddc20","0015ccdb50006edfeee700cdeeeeed21dee99eee43eee76eee64dee85eee64dee85dee54dee75eee64eee85eed63eed85eee64eee85eee62ede76eee64dee96eed60ddeddeed209dededea000bdedda30"].map(v=>({num:+v[0],f:Float32Array.from(v.slice(1),x=>parseInt(x,16)/15)}));
+function readRecord(pixels,W,H,preference) {
+  let area=W*H,colors=new Uint8Array(area);
+  for(let i=0,k=0;i<area;i++,k+=4) {
+    const r=pixels[k],g=pixels[k+1],b=pixels[k+2];
+    if(g>104&&g-r>52&&g-b>15&&b>r-12) colors[i]=1;
+    else if(r>118&&g>76&&r-g>8 && g-b>36 && r-b>66)colors[i]=2;
+  }
+  // Isolate glyph-sized components. No dependence on the screenshot's aspect ratio.
+  const boxes=[[],[],[]],stack=new Int32Array(area);
+  for(let i=0;i<area;i++)if(colors[i]){
+    let type=colors[i],left=W,right=0,top=H,bottom=0,k=1,count=0;
+    stack[0]=i;colors[i]=0;
+    while(k){
+      const cur=stack[--k], x=cur%W, y=Math.floor(cur/W);
+      left=Math.min(x,left);right=Math.max(x,right);top=Math.min(y,top);bottom=Math.max(y,bottom);count++;
+      for(let v=Math.max(y-1,0);v<=Math.min(H-1,y+1);v++)for(let u=Math.max(x-1,0);u<=Math.min(W-1,x+1);u++) {
+        let p=v*W+u;
+        if(colors[p]===type){colors[p]=0;stack[k++]=p}
+      }
+    }
+    let h=bottom-top+1,w=right-left+1;
+    if (h>=(type===1?6:4) && w>=2 && w>=.13*h && w<=.98*h && count>h*w*.26 && h<W/4)
+      boxes[type].push({x:(left+right)/2,y:(top+bottom)/2,h,w});
+  }
+  function lum(x,y,channel){
+    let k=4*(y*W+x);
+    if(channel===1)return (pixels[k+1]-38)/185;
+    if(channel===2)return (pixels[k]*.62+pixels[k+1]*.38-42)/178;
+    return ((pixels[k]+2*pixels[k+1]+pixels[k+2])*.25-42)/185;
+  }
+  function read(x0,y,scale,mode,allowed,range=1.5) {
+    let f=new Float32Array(160),errors=new Float32Array(10).fill(2);
+    for(let dx=-range;dx<=range;dx+=.5) {
+      const cx=x0+dx*scale;
+      let cnt=0;
+      for(let j=0;j<16;j++) {
+        const ry=y+(j-7.5)*scale,iy=Math.floor(ry),sy=ry-iy;
+        for(let k=0;k<10;k++) {
+          const rx=cx+(k-4.5)*scale,ix=Math.floor(rx),sx=rx-ix;
+          let v=lum(ix,iy,mode)*(1-sx)*(1-sy)+lum(ix+1,iy,mode)*sx*(1-sy)+lum(ix,iy+1,mode)*(1-sx)*sy+lum(ix+1,iy+1,mode)*sx*sy;
+          f[cnt++]=Math.min(1,Math.max(0,v));
+        }
+      }
+      for(const g of (mode?glyphs:glyphs.slice(0,32))) {
+        if(g.num>allowed)continue;
+        let e=0;
+        for(let j=0;j<160;j++) e+=(f[j]-g.f[j])**2*(j%10>=3&&j%10<=6?2:1);
+        errors[g.num]=Math.min(errors[g.num],e/160+.002*dx*dx);
+      }
+    }
+    let digit=errors.indexOf(Math.min(...errors)),err=errors[digit];errors[digit]=2;
+    return {digit,err,gap:Math.min(...errors)-err};
+  }
+  let hits=[];
+  for(const g of boxes[1].slice(0,600))for(const t of boxes[2].slice(0,800)){
+    let dist=t.x-g.x;
+    if(Math.abs(t.y-g.y)>.33*g.h||dist<2.26*g.h||dist>3.9*g.h||dist<2.28*t.h||dist>6.4*t.h)continue;
+    let y=(g.y+t.y)/2;
+    let lo=Math.max(0,Math.round(g.x-2.02*dist)),hi=Math.min(W-1,Math.round(g.x-.68*dist));
+    if(t.x+.2*dist>=W||y<.22*dist||y+.22*dist>=H) continue;
+    let xMin=W,xMax=0,yMin=H,yMax=0,cnt=0;
+    for(let j=Math.round(y-.232*dist);j<=Math.round(y+.232*dist);j++)
+      for(let i=lo;i<=hi;i++)if(lum(i,j,0)>.55&&pixels[4*(j*W+i)+2]>105) {
+        xMin=Math.min(i,xMin);xMax=Math.max(i,xMax);yMin=Math.min(j,yMin);yMax=Math.max(j,yMax);cnt++;
+      }
+    let h=yMax-yMin+1,w=xMax-xMin+1;
+    if(cnt<.064*dist*dist||w<.405*dist||w>.974*dist||h<.23*dist||h>.42*dist||cnt<.29*w*h)continue;
+    let n=w/dist>.659?4:3;
+    if(Math.abs(w/dist-.659)<.012)n=preference;
+    let cx=(xMin+xMax)/2,cy=(yMin+yMax)/2,scale=dist/48;
+    if(cx<dist*.46||cy<dist*.2||cy>H-.2*dist)continue;
+    let digits=[];
+    for(let j=0;j<n;j++)digits.push(read(cx+(j-(n-1)*.5)*9.7*scale,cy,scale,0,9,2));
+    let red=read(g.x,cy,scale,1,n),yellow=read(t.x,cy,scale,2,n);
+    const checks=[...digits,red,yellow];
+    const error=checks.reduce((s,f)=>s+f.err,0)/checks.length;
+    if(error>.162)continue;
+    hits.push({code:digits.map(v=>v.digit).join(''),a:red.digit,b:yellow.digit,
+      unsure:checks.some(v=>v.gap<.008||v.err>.082)||h<11||red.digit+yellow.digit>n,
+      x:g.x,y:cy,d:dist,error,checks});
+  }
+  let best=[];
+  for(let h of hits){
+    let col=hits.filter(t=>Math.abs(h.d-t.d)<.14*h.d&&Math.abs(h.x-t.x)<.12*h.d&&h.code.length===t.code.length);
+    col.sort((a,b)=>a.y-b.y);
+    let rows=[];
+    for(let i of col){
+      if(!rows.length||i.y-rows[rows.length-1].y>.52*i.d)rows.push(i);
+      else if(i.error<rows[rows.length-1].error)rows[rows.length-1]=i;
+    }
+    if(rows.length>best.length||rows.length===best.length&&rows[0]?.error<best[0]?.error)best=rows;
+  }
+  return best.slice(0,10);
+}
+
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+const icons={
+  help:'<circle cx="12" cy="12" r="9"/><path d="M9.4 9.3a2.7 2.7 0 0 1 5.1.9c0 1.6-2.5 2-2.5 3.3"/><circle cx="12" cy="16.8" r=".7" fill="currentColor" stroke="none"/>',
+  restart:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3.5V8h4.5"/>',
+  target:'<circle cx="12" cy="12" r="7.5" opacity=".38"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/>',
+  pen:'<path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/><path d="m14.5 5.5 4 4"/>',
+  copy:'<rect x="9" y="9" width="11.5" height="11.5" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  eye:'<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.75"/>',
+  sliders:'<path d="M4 6h4m4 0h8M4 12h10m4 0h2M4 18h2m4 0h10"/><circle cx="10" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>',
+  red:'<circle cx="12" cy="12" r="7.5" stroke-width="2.5"/>',
+  yellow:'<path d="M12 4.6 20.2 18.8H3.8Z" stroke-width="2.3"/>',
+  bolt:'<path d="M13 2.5 4.5 13.5H12l-1 8 8.5-11H12l1-8Z"/>',
+  undo:'<path d="M8.5 13.5 4 9l4.5-4.5"/><path d="M4 9h10.5a5.25 5.25 0 0 1 0 10.5H11"/>',
+  history:'<path d="M3 12a9 9 0 1 0 9-9 9.5 9.5 0 0 0-6.7 2.8L3 8"/><path d="M3 3.5V8h4.5"/><path d="M12 7v5l3.2 2"/>',
+  photo:'<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15.5-4.5-4.5L7 20"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  list:'<path d="M8.5 6.5h11.5M8.5 12h11.5M8.5 17.5h11.5"/><circle cx="4.5" cy="6.5" r=".95" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r=".95" fill="currentColor" stroke="none"/><circle cx="4.5" cy="17.5" r=".95" fill="currentColor" stroke="none"/>',
+  shield:'<path d="M12 2.5 19.5 6v5.5c0 4.8-3.2 8.2-7.5 9.8-4.3-1.6-7.5-5-7.5-9.8V6Z"/><path d="m9 12 2 2 4-4"/>',
+  x:'<path d="M18 6 6 18M6 6l12 12"/>',
+  success:'<circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.3 2.3 4.7-4.8"/>',
+  warn:'<path d="m10.3 4.3-7.5 13A1.8 1.8 0 0 0 4.3 20h15.4a1.8 1.8 0 0 0 1.5-2.7l-7.5-13a1.8 1.8 0 0 0-3.4 0Z"/><path d="M12 9.5v4"/><circle cx="12" cy="16.5" r=".75" fill="currentColor" stroke="none"/>',
+  bin:'<path d="M3.5 6h17M8.5 6V4.2A1.2 1.2 0 0 1 9.7 3h4.6a1.2 1.2 0 0 1 1.2 1.2V6m2.5 0-1 13.5A1.6 1.6 0 0 1 15.4 21H8.6A1.6 1.6 0 0 1 7 19.5L6 6m4 4.5v6m4-6v6"/>'
+};
+function svg(k){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'}
+const icon=k=>'<i data-i="'+k+'">'+svg(k)+'</i>';
+function mark(el,k){el.dataset.i=k;el.innerHTML=svg(k)}
+$$('i[data-i]').forEach(i=>mark(i,i.dataset.i));
+
+const renderDigits=word=>[...word].map(num=>'<span class="digit">'+num+'</span>').join('');
+
+const games={3:makeGame(3),4:makeGame(4)};
+const fixed={3:['123','456','789','965','390','831','617','508'],4:['1234','5678','7319','8093','2401','3547','6825','4950']};
+const modeName=n=>n===3?'普通三位':'进阶四位';
+const storeKey='signal.local.v2';
+function blank(){return {rows:[],rep:true,z:true,custom:''}}
+let data={mode:4,3:blank(),4:blank()},toastTimer;
+function okWord(w,n){return typeof w==='string'&&w.length===n&&/^\d+$/.test(w)}
+function okPair(a,b,n){return Number.isInteger(a)&&Number.isInteger(b)&&a>=0&&b>=0&&a+b<=n&&!(a===n-1&&b===1)}
+function okRow(r,n){return r&&okWord(r.code,n)&&okPair(r.a,r.b,n)}
+try{
+  const old=JSON.parse(localStorage.getItem(storeKey));
+  if(old&&[3,4].includes(old.mode)){
+    data.mode=old.mode;
+    for(const k of [3,4]){
+      let s=old[k];
+      if(s&&Array.isArray(s.rows)&&s.rows.length<=10&&s.rows.every(r=>okRow(r,k)))
+        data[k]={rows:s.rows.map(({code,a,b})=>({code,a,b})),rep:s.rep!==false,z:s.z!==false,custom:okWord(s.custom,k)?s.custom:''};
+    }
+  }
+}catch{}
+
+let n,game,state,current,remaining,path,suggested,chosen=[null,null];
+const fmt=v=>v.toLocaleString('en-US');
+function save(){try{localStorage.setItem(storeKey,JSON.stringify(data))}catch{}}
+function notify(msg){
+  const el=$('#toast');el.textContent=msg;el.classList.add('on');
+  if($('#modal').open)$('#modal').append(el);else document.body.append(el);
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('on'),2200);
+}
+function pairReset(){chosen=[null,null]}
+function pairMessage(a,b,k){
+  if(a===null||b===null)return '';
+  if(a+b>k)return '两项之和不能超过 '+k+'，请核对游戏反馈。';
+  if(a===k-1&&b===1)return '只剩一位时无法错位，请核对红圈和黄三角。';
+  return '';
+}
+function setHint(text,kind=''){
+  const el=$('#pickHint');
+  el.textContent=text;
+  el.className='autoHint'+(kind?' '+kind:'');
+}
+function paintPicks(){
+  for (const [idx,sel,name] of [[0,'#red','红圈'],[1,'#yellow','黄三角']]){
+    const el=$(sel);
+    if(el.children.length!==n+1)
+      el.innerHTML=Array.from({length:n+1},(_,i)=>'<button data-v="'+i+'" aria-label="'+name+' '+i+'">'+i+'</button>').join('');
+    Array.from(el.children).forEach((b,i)=>b.setAttribute('aria-pressed',i===chosen[idx]));
+  }
+  const msg=pairMessage(...chosen,n);
+  const notice=$('#notice');
+  notice.classList.remove('info');
+  notice.textContent=msg;
+  notice.hidden=!msg;
+  if(msg)setHint('反馈有误，请重选','warn');
+  else if(chosen[0]===null&&chosen[1]===null)setHint('点选两项自动推算');
+  else if(chosen[0]!==null&&chosen[1]===null)setHint('已选红圈 '+chosen[0]+' · 再选黄三角','active');
+  else if(chosen[0]===null&&chosen[1]!==null)setHint('已选黄三角 '+chosen[1]+' · 再选红圈','active');
+  else setHint('请核对反馈后重选','warn');
+}
+function pick(i,v,toggle=false){
+  if(v>n||$('#feedback').hidden)return;
+  if(toggle&&chosen[i]===v){chosen[i]=null;paintPicks();return}
+  chosen[i]=v;paintPicks();
+  if(!chosen.includes(null)&&okPair(...chosen,n))submit();
+}
+function submit(){
+  if($('#feedback').hidden||!okPair(...chosen,n)||!okWord(current,n))return;
+  const r={code:current,a:chosen[0],b:chosen[1]};
+  if(!game.filter(remaining,r).length){
+    const alt=game.solve(state.rows.concat(r),true,true).list.length;
+    const notice=$('#notice');
+    notice.classList.remove('info');
+    notice.textContent=alt?'反馈与底部的数字规则冲突。请检查是否允许重复或首位为 0。':'这组反馈与已有记录冲突。请核对数字、红圈和黄三角，或点记录修改。';
+    notice.hidden=false;
+    setHint('记录冲突，请核对','warn');
+    return;
+  }
+  state.rows.push(r);state.custom='';render();
+  if(!$('#feedback').hidden)notify('已记录 '+r.code+'　○ '+r.a+'　△ '+r.b);
+}
+function undo(){
+  const last=state.rows.pop();if(!last)return;
+  state.custom=last.code;render();
+  notify('已撤销 '+last.code+'，可重新录入');
+}
+function conflicts(rows,k,rep,z){
+  const arr=[];
+  rows.forEach((r,i)=>{if(games[k].solve(rows.filter((q,j)=>i!==j),rep,z).list.length)arr.push(i)});
+  return arr;
+}
+function render(){
+  phase=0;
+  n=data.mode;game=games[n];state=data[n];
+  const rows=state.rows,out=game.solve(rows,state.rep,state.z);
+  remaining=out.list;path=out.path;
+  const total=remaining.length,won=total===1,exhausted=rows.length>=10,failed=total===0;
+  const terminal=won||exhausted||failed;
+  const lastHit=rows.length&&rows.at(-1).a===n;
+  suggested=total?game.words[game.suggest(remaining,state.rep,state.z)]:'';
+  current=(!terminal&&state.custom)||suggested;
+  $$('[data-mode]').forEach(btn=>btn.setAttribute('aria-pressed',+btn.dataset.mode===n));
+  $('#leading').checked=state.z;$('#repeat').checked=state.rep;
+  let label=failed?'记录冲突':won?(lastHit?'验证成功':'唯一答案'):exhausted?'次数已用完':state.custom&&state.custom!==suggested?'自定义输入':rows.length===9?'最后一次建议':'推荐输入';
+  if(rows.length===9&&!failed&&!won&&(!state.custom||state.custom===suggested))current=game.words[remaining[0]];
+  $('#status').textContent=label;
+  mark($('#statusIcon'),failed?'warn':won?'success':'target');
+  $('#display').classList.toggle('blocked',failed||exhausted&&!won);
+  $('#display').classList.toggle('solved',won);
+  const visible=!!current&&(!exhausted||won);
+  $('#editCode').hidden=terminal;
+  $('#code').innerHTML=visible?renderDigits(current):'<span class="msg">'+(failed?'请核对下方记录':'本局已结束')+'</span>';
+  $('#code').disabled=!visible;$('#copy').hidden=!visible;
+  $('#code').setAttribute('aria-label',visible?label+' '+current+'，点击复制':label);
+  $('#code').title=visible?current+' · 点击复制':'';
+  $('#poolSize').textContent=fmt(total);
+  $('#chances').textContent=10-rows.length;
+  $('#candidates').disabled=failed;$('#candidates').title='查看候选数字';
+  $('#feedback').hidden=!!terminal;$('#result').hidden=!terminal;
+  $('.empty').hidden=!!rows.length;
+  $$('.undo').forEach(b=>b.disabled=!rows.length);
+  $('#manual').disabled=!!exhausted;
+  const bad=failed?conflicts(rows,n,state.rep,state.z):[];
+  $('#records').innerHTML=rows.map((r,i)=>'<button class="cols record '+(bad.includes(i)?'conflict':'')+'" data-row="'+i+'" aria-label="编辑第 '+(i+1)+' 行，'+r.code+'，红圈 '+r.a+'，黄三角 '+r.b+'"><span class="idx">'+(i+1)+'</span><span class="combo">'+r.code+'</span><span class="ra">'+r.a+'</span><span class="rb">'+r.b+'</span><span class="ct '+(path[i]===1?'one':'')+'">'+fmt(path[i])+'</span>'+icon('pen')+'</button>').join('');
+  $('#records').scrollTop=$('#records').scrollHeight;
+  pairReset();paintPicks();
+  if(!terminal&&rows.length===9){
+    const notice=$('#notice');
+    notice.classList.add('info');
+    notice.textContent='还剩 '+total+' 种可能，最后一次只能试其中一组。';
+    notice.hidden=false;
+  }
+  if(terminal){
+    let title,desc,btn='',kind='success';
+    if(failed){
+      title='没有符合条件的数字';kind='warn';
+      desc=game.solve(rows,true,true).list.length?'现有记录与数字规则冲突，请检查页面下方的开关。':bad.length?'请优先核对第 '+bad.map(i=>i+1).join('、')+' 条记录。点选记录即可更改。':'请核对记录中的试号和两项反馈。点选记录即可更改。';
+      if(bad.length)btn='<button class="outline" id="fix">核对第 '+(bad[0]+1)+' 条</button>';
+    }else if(won){
+      title=lastHit?'答案已验证':exhausted?'已推算出答案':'推算完成';
+      desc=lastHit?'本局在第 '+rows.length+' 次尝试时命中。':exhausted?'已记录 10 次尝试，本局没有剩余次数。':'只有这一组符合全部 '+rows.length+' 条记录，回到游戏输入上方数字即可。';
+      btn='<button class="primary" id="answerCopy">'+icon('copy')+'复制 '+current+'</button>';
+    }else{kind='warn';title='本局次数已用完';desc='目前仍有 '+fmt(total)+' 组候选。请核对记录或开始新一局。'}
+    $('#result').classList.toggle('warn',kind==='warn');
+    $('#result').innerHTML='<h2>'+icon(kind)+title+'</h2><p>'+desc+'</p><div class="resultBtns">'+btn+'<button class="outline" id="endNew">'+icon('restart')+'新一局</button></div>';
+    $('#endNew').onclick=restart;
+    if($('#answerCopy'))$('#answerCopy').onclick=()=>copyText(current);
+    if($('#fix'))$('#fix').onclick=()=>editRow(bad[0]);
+  }
+  save();
+}
+
+const modal=$('#modal'),body=$('#modalBody'),foot=$('#modalFoot');
+const done=()=>{modal.close();body.innerHTML='';foot.innerHTML='';};
+function openBox(title,content,buttons='',wide=false){
+  $('#modalTitle').textContent=title;
+  body.innerHTML=content;foot.className='';foot.innerHTML=buttons;modal.classList.toggle('wide',wide);
+  if(!modal.open)modal.showModal();
+  body.scrollTop=0;
+  if($('#dismiss'))$('#dismiss').onclick=done;
+}
+const actions=(primary,secondary='取消')=>'<button class="outline" id="dismiss">'+secondary+'</button><button class="primary" id="apply">'+primary+'</button>';
+async function copyText(s){
+  try{
+    if(!navigator.clipboard)throw Error();
+    await navigator.clipboard.writeText(s);
+  }catch{
+    let input=document.createElement('textarea');input.value=s;input.style.cssText='position:fixed;top:-200px;left:0;opacity:0';
+    (modal.open?modal:document.body).append(input);input.focus();input.select();
+    let ok=false;try{ok=document.execCommand('copy')}catch{}input.remove();
+    if(!ok){notify('请手动输入 '+s);return}
+  }
+  notify('已复制 '+s);
+}
+function showHelp(){
+  openBox('使用说明',
+    '<h3>'+icon('target')+'跟着推荐逐轮推算</h3><p>选择普通三位或进阶四位，把页面上方的数字输入游戏。按记录栏的顺序，分别点选红圈和黄三角的数量，系统会立即自动推算下一组建议。出现「唯一答案」后，把它填进游戏即可。</p>'+
+    '<p>'+icon('red')+' 红圈代表数字和位置都对。游戏里这一列的数字可能是绿色。<br>'+icon('yellow')+' 黄三角代表数字正确，位置不对。重复的数字按实际匹配个数计分，每个位置只算一次。</p>'+
+    '<h3>'+icon('bolt')+'快捷操作</h3><p>选定红圈和黄三角两项后会自动提交并推算；再次点击已选中的单项可取消。电脑上可直接依次按两个数字键（先红后黄，例如按 0 和 2 表示 0 红 2 黄），按 Esc 清空当前已选，按 Backspace 或 Ctrl + Z 可撤销上一条。</p>'+
+    '<h3>'+icon('photo')+'一次导入多条记录</h3><p>截取游戏画面，保留左侧白色试号和两列彩色数字。点「识别截图」选择原图，或直接在电脑上粘贴。核对识别结果后再导入。识别不清时请点记录更正。</p>'+
+    '<p>「批量录入」里有 8 组固定试号，适合一次试完再截图。也可以直接填写反馈，或粘贴自选记录。两种模式的固定 8 组全部录完后，如仍有多个候选，再输入一次推荐就能区分。</p>'+
+    '<h3>'+icon('sliders')+'数字规则与保存</h3><p>默认保留重复数字和首位为 0 的可能性。确定游戏有额外限制时，关闭对应开关即可。推荐试号有时用于区分多个候选，本身未必是答案。</p>'+
+    '<p>两种模式分开保存，刷新时会尝试从本机恢复。隐私窗口或部分本地文件查看器可能不保留记录。截图只在当前页面读取。</p>',
+    '<button class="primary" id="dismiss">知道了</button>',true);
+}
+function restart(){
+  function reset(){
+    state.rows=[];state.custom='';done();render();window.scrollTo(0,0);notify('已开始新一局');
+  }
+  if(!state.rows.length&&!state.custom){reset();return}
+  openBox('开始新一局','<p>清空「'+modeName(n)+'」当前的 '+state.rows.length+' 条记录？数字规则和另一模式的记录会保留。</p>',actions('开始新一局'));
+  $('#apply').onclick=reset;
+}
+function bindNumeric(el,size,handler){
+  el.inputMode='numeric';el.autocomplete='off';el.spellcheck=false;
+  el.onfocus=()=>el.select();
+  el.oninput=()=>{el.value=el.value.normalize('NFKC').replace(/\D/g,'').slice(0,size);handler?.(el)};
+}
+function writeCustom(code){
+  state.custom=code===suggested?'':code;done();render();window.scrollTo(0,0);
+}
+function changeCode(){
+  openBox('修改试号','<p>填入你在游戏里实际尝试的 '+n+' 位数字。</p><input class="codeField" type="text" aria-label="自定义试号" value="'+current+'"><p class="micro">修改只影响这一次，提交反馈后继续自动推荐。</p>',
+    '<button class="outline" id="useRec">恢复推荐</button><button class="primary" id="apply">使用这个试号</button>');
+  const el=$('.codeField');bindNumeric(el,n,()=>$('#apply').disabled=!okWord(el.value,n));
+  $('#useRec').onclick=()=>writeCustom('');
+  $('#apply').onclick=()=>{if(okWord(el.value,n))writeCustom(el.value)};
+  el.focus();el.select();
+}
+function showCandidates(){
+  const digits=Array.from({length:n},(_,i)=>[...new Set(remaining.map(x=>game.words[x][i]))].sort().join(''));
+  let extra=remaining.length>80?'只展示前 80 组，输入部分数字可筛选。':'点选候选即可设为本次试号。';
+  openBox('剩余 '+fmt(remaining.length)+' 组候选',
+    '<div class="slotInfo">'+digits.map((d,i)=>'<div><span>第 '+(i+1)+' 位</span><b>'+d+'</b></div>').join('')+'</div>'+
+    '<p class="micro">'+(remaining.length===1||state.rows.length>=10?'点选数字可以复制。':extra)+'</p>'+
+    (remaining.length>24?'<input type="text" style="margin-top:10px" aria-label="筛选候选" placeholder="按包含的数字筛选">':'')+
+    '<div class="altCodes"></div>','',true);
+  let list=$('.altCodes');
+  function fill(s){
+    let shown=remaining.filter(i=>game.words[i].includes(s)).slice(0,80);
+    list.innerHTML=shown.map(i=>'<button class="outline" data-num="'+game.words[i]+'">'+game.words[i]+'</button>').join('')||'<p>没有匹配的数字</p>';
+  }
+  fill('');
+  if($('#modalBody input'))bindNumeric($('#modalBody input'),n,e=>fill(e.value));
+  list.onclick=e=>{
+    let v=e.target.closest('[data-num]')?.dataset.num;
+    if(v)remaining.length===1||state.rows.length>=10?copyText(v):writeCustom(v);
+  };
+}
+function explain(k,rows,box,doBlock=true){
+  let s=data[k],g=games[k];
+  box.classList.remove('warn');
+  if(!rows.length){box.textContent='填写反馈即可实时推算';return false}
+  if(rows.length>10||rows.some(r=>!okRow(r,k))){
+    box.classList.add('warn');box.textContent=rows.length>10?'一局最多 10 次，请检查记录。':'请检查试号位数和两项反馈。';return false;
+  }
+  const out=g.solve(rows,s.rep,s.z);
+  if(!out.list.length){
+    box.classList.add('warn');
+    let suspect=conflicts(rows,k,s.rep,s.z);
+    box.textContent=g.solve(rows,true,true).list.length?'与数字规则冲突，请检查重复数字和首位 0 的设置。':
+      '记录有冲突，请核对'+(suspect.length?'第 '+suspect.map(x=>x+1).join('、')+' 行':'各行数字和反馈')+'。';
+    return !doBlock;
+  }
+  let len=out.list.length;
+  let answer=len===1?g.words[out.list[0]]:rows.length===10?'':rows.length===9?g.words[out.list[0]]:g.words[g.suggest(out.list,s.rep,s.z)];
+  box.innerHTML=(len===1?'唯一答案':fmt(len)+' 组候选'+(rows.length<9?' · 推荐输入':rows.length===9?' · 最后试号':''))+(answer?'<b>'+answer+'</b>':'');
+  return true;
+}
+function editRow(i){
+  const adding=i===undefined,r=adding?{code:'',a:0,b:0}:state.rows[i];
+  if(!r)return;
+  let fld=(val,name,size)=>'<input type="text" aria-label="'+name+'" value="'+val+'" inputmode="numeric" maxlength="'+size+'">';
+  openBox(adding?'手动添加记录':'修改第 '+(i+1)+' 条记录',
+    '<p>输入游戏记录中的试号和两项反馈。</p>'+
+    '<input type="text" aria-label="试号" placeholder="'+n+' 位数字" class="codeField" value="'+r.code+'">'+
+    '<div class="inlinePick"><label><span>'+icon('red')+'红圈</span>'+fld(r.a,'红圈数量',1)+'</label><label><span>'+icon('yellow')+'黄三角</span>'+fld(r.b,'黄三角数量',1)+'</label></div><div class="preview" id="review"></div>',
+    (adding?'<button class="outline" id="dismiss">取消</button>':'<button class="outline danger" id="remove">'+icon('bin')+'删除</button>')+
+    '<button class="primary" id="apply">'+(adding?'添加并推算':'保存修改')+'</button>');
+  const [word,aa,bb]=$$('#modalBody input'),review=$('#review');
+  let rows;
+  function check(){
+    let row={code:word.value,a:parseInt(aa.value),b:parseInt(bb.value)};
+    rows=state.rows.slice();rows[adding?rows.length:i]=row;
+    if(!okRow(row,n)){
+      review.textContent=pairMessage(row.a,row.b,n)||'请填入完整的 '+n+' 位试号及反馈。';
+      $('#apply').disabled=true;return;
+    }
+    $('#apply').disabled=!explain(n,rows,review,remaining.length>0);
+  }
+  bindNumeric(word,n,check);bindNumeric(aa,1,check);bindNumeric(bb,1,check);check();
+  if(!adding)$('#remove').onclick=()=>{state.rows.splice(i,1);state.custom='';done();render();notify('已删除第 '+(i+1)+' 条记录')};
+  $('#apply').onclick=()=>{if(!$('#apply').disabled){state.rows=rows;state.custom='';done();render();window.scrollTo(0,0)}};
+  word.focus();word.select();
+}
+function setImport(k,rows){
+  data.mode=k;data[k].rows=rows.map(({code,a,b})=>({code,a,b}));data[k].custom='';
+  done();render();window.scrollTo(0,0);
+}
+function addReview(k){
+  foot.classList.add('withPreview');
+  foot.innerHTML='<div class="preview" id="review" aria-live="polite"></div>'+actions(data[k].rows.length?'替换本局记录':'导入并推算');
+  $('#dismiss').onclick=done;
+}
+function batch(pasted=''){
+  openBox(modeName(n)+' · 批量录入',
+    '<div class="subtabs"><button id="fixed">固定试号</button><button id="free">自选试号</button></div><div id="batchPanel"></div>','',true);
+  addReview(n);
+  $('#dismiss').innerHTML=icon('photo')+'识别截图';$('#dismiss').onclick=()=>$('#file').click();
+  let rows=[],panel=$('#batchPanel'),manualText=pasted;
+  let saved=fixed[n].map(code=>{const r=state.rows.find(v=>v.code===code);return r?String(r.a)+r.b:''});
+  if(!manualText)manualText=state.rows.map(v=>[v.code,v.a,v.b].join(' ')).join('\n');
+  function update(){
+    let result=$('#review'),err='',next=[];
+    if($('#free').classList.contains('active')){
+      const lines=manualText.normalize('NFKC').trim().split(/[\n;；]+/).filter(x=>x.trim());
+      for(let j=0;j<lines.length;j++){
+        const values=lines[j].match(/\d+/g)||[];
+        let s=values.join('');
+        if(s.length!==n+2||values.length>3){err='第 '+(j+1)+' 行格式有误，请按「试号 红圈 黄三角」填写。';break}
+        next.push({code:s.slice(0,n),a:+s[n],b:+s[n+1]});
+      }
+    }else{
+      saved.forEach((s,j)=>{
+        if(s.length===1)err='请补全第 '+(j+1)+' 行反馈，例如 02。';
+        if(s.length===2)next.push({code:fixed[n][j],a:+s[0],b:+s[1]});
+      });
+    }
+    let wrong=next.find(r=>!okRow(r,n));
+    if(wrong)err='请检查 '+wrong.code+' 的红圈和黄三角。';
+    if(err){$('#apply').disabled=true;result.className='preview warn';result.textContent=err;return}
+    rows=next;$('#apply').disabled=!explain(n,rows,result);
+  }
+  function tab(custom){
+    $('#fixed').classList.toggle('active',!custom);$('#free').classList.toggle('active',custom);
+    if(custom){
+      panel.innerHTML='<p>每行输入试号、红圈数、黄三角数。可以直接粘贴，也可以连写。</p><textarea aria-label="自选记录" rows="8" placeholder="'+fixed[n][0]+' 0 2&#10;'+fixed[n][1]+' 0 1"></textarea><p class="micro">每一行代表一次尝试，最多 10 行。</p>';
+      const el=$('#batchPanel textarea');el.value=manualText;el.oninput=()=>{manualText=el.value;update()};
+    }else{
+      panel.innerHTML='<p>试完后可直接识别截图，也可先红后黄填两位数。0 红 2 黄填 <b class="strong">02</b>，空行会跳过。</p>'+
+      '<div class="inputGrid fixedHeading"><span>试号<b style="font-weight:400"> · 点按复制</b></span><span class="joinedTitle">'+icon('red')+'红圈 '+icon('yellow')+'黄三角</span></div>'+
+      fixed[n].map((code,j)=>'<div class="inputGrid"><button class="outline" data-f="'+j+'">'+code+'</button><input type="text" class="pairInput" value="'+saved[j]+'" aria-label="'+code+' 红圈和黄三角" placeholder="— —"></div>').join('');
+      const fields=$$('.pairInput');
+      fields.forEach((el,j)=>bindNumeric(el,2,()=>{
+        saved[j]=el.value;update();
+        if(el.value.length===2&&fields[j+1])fields[j+1].focus();
+      }));
+      $$('[data-f]').forEach(b=>b.onclick=()=>copyText(b.textContent));
+    }
+    update();
+  }
+  $('#fixed').onclick=()=>tab(false);$('#free').onclick=()=>tab(true);
+  $('#apply').onclick=()=>{update();if(!$('#apply').disabled)setImport(n,rows)};
+  tab(!!pasted);
+}
+function scanReview(found,original){
+  const k=found[0].code.length;
+  let rows=[],existing=data[k].rows;
+  let explainMode=k===n?'':'导入后自动切换到'+modeName(k)+'。';
+  openBox('已识别 '+found.length+' 条 · '+modeName(k),
+    '<p class="micro">对照左侧原图核对每行，点数字可直接修改。'+(found.some(v=>v.unsure)?'黄框行请重点检查。':'')+explainMode+'</p>'+
+    '<div class="inputGrid photoRow"><span>原图</span><span>试号</span>'+icon('red')+icon('yellow')+'<span></span></div><div id="scanRows"></div>'+
+    (existing.length?'<label class="switchBox" style="margin-top:16px"><span>追加到已有的 '+existing.length+' 条记录</span><input type="checkbox" role="switch" id="append"><span class="switch"></span></label>':'')+
+    '<p class="micro" id="scanNote" style="margin-top:13px"></p>','',true);
+  addReview(k);
+  function update(){
+    const all=$$('.capture');
+    let missing=false;
+    let records=all.map((row)=>{
+      const [w,a,b]=row.querySelectorAll('input');
+      const r={code:w.value,a:parseInt(a.value),b:parseInt(b.value)};
+      let bad=!okRow(r,k);missing=missing||bad;
+      for(let el of [w,a,b])el.classList.toggle('problem',bad);
+      return r;
+    });
+    const appending=$('#append')?.checked;
+    rows=appending?existing.concat(records):records;
+    if(existing.length)$('#apply').textContent=appending?'追加并推算':'替换本局记录';
+    $('#apply').disabled=!explain(k,rows,$('#review'))||missing||!records.length;
+    let gap=false;
+    for(let j=1;j<found.length;j++)if(found[j].y-found[j-1].y>1.48*found[j].d)gap=true;
+    $('#scanNote').textContent=gap?'记录中间可能有漏行。请核对总行数，导入后可手动补充。':'请核对行数。如果缺行，可导入后点「手动添加」补充。';
+  }
+  found.forEach((r,i)=>{
+    let line=document.createElement('div');line.className='inputGrid photoRow capture';
+    line.innerHTML='<canvas width="312" height="58" aria-label="第 '+(i+1)+' 行原图"></canvas>'+
+      [r.code,r.a,r.b].map((x,j)=>'<input type="text" aria-label="第 '+(i+1)+' 行'+['试号','红圈','黄三角'][j]+'" value="'+x+'" class="'+(r.unsure?'needs':'')+'">').join('')+
+      '<button class="iconBtn" aria-label="移除此行">'+icon('x')+'</button>';
+    $('#scanRows').append(line);
+    let ctx=line.querySelector('canvas').getContext('2d');ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(original,r.x-1.9*r.d,r.y-.285*r.d,3.16*r.d,.57*r.d,0,0,312,58);
+    Array.from(line.querySelectorAll('input')).forEach((el,j)=>bindNumeric(el,j?1:k,update));
+    line.querySelector('button').onclick=()=>{line.remove();update()};
+  });
+  if($('#append'))$('#append').onchange=update;
+  $('#apply').onclick=()=>{update();if(!$('#apply').disabled)setImport(k,rows)};
+  update();
+}
+function retryImage(message){
+  openBox('请换一张截图','<p>'+message+'</p><p>请用有记录的游戏原图，保留白色试号及右侧的绿色和黄色数字。也可以手动填写这几列。</p>',
+    '<button class="outline" id="fallback">批量录入</button><button class="primary" id="retry">重新选择图片</button>');
+  $('#fallback').onclick=()=>batch();$('#retry').onclick=()=>$('#file').click();
+}
+let scanning=false;
+async function readImage(file){
+  if(!file||scanning)return;
+  if(!/^image\//.test(file.type)&&!/[.](jpg|jpeg|png|bmp|webp|avif|heic)$/i.test(file.name||'')){retryImage('请选择一张游戏截图。');return}
+  scanning=true;
+  let url;
+  try{
+    const im=new Image();
+    await new Promise((res,rej)=>{im.onload=res;im.onerror=rej;url=URL.createObjectURL(file);im.src=url});
+    let canvas=document.createElement('canvas');
+    const scale=Math.min(1,2950/Math.max(im.naturalWidth,im.naturalHeight),Math.sqrt(5400000/im.naturalWidth/im.naturalHeight));
+    let w=canvas.width=Math.floor(im.naturalWidth*scale),h=canvas.height=Math.floor(im.naturalHeight*scale);
+    let ctx=canvas.getContext('2d',{willReadFrequently:true});
+    ctx.drawImage(im,0,0,w,h);
+    const found=readRecord(ctx.getImageData(0,0,w,h).data,w,h,n);
+    if(!found.length)retryImage('没有找到完整的记录。初始页面还没有可供推算的反馈。');
+    else scanReview(found,canvas);
+    canvas.width=canvas.height=1;
+  }catch{retryImage('图片读取失败，请换用 PNG 或 JPG 截图。')}
+  finally{scanning=false;if(url)URL.revokeObjectURL(url)}
+}
+
+let phase=0;
+$$('[data-mode]').forEach(btn=>btn.onclick=()=>{
+  if(data.mode!==+btn.dataset.mode){data.mode=+btn.dataset.mode;phase=0;render()}
+});
+for(const [i,id] of [[0,'#red'],[1,'#yellow']]) $(id).onclick=e=>{
+  const b=e.target.closest('[data-v]');
+  if(b){phase=0;pick(i,+b.dataset.v,true)}
+};
+$('#repeat').onchange=e=>{state.rep=e.target.checked;state.custom='';render()};
+$('#leading').onchange=e=>{state.z=e.target.checked;state.custom='';render()};
+$('#help').onclick=showHelp;
+$('#restart').onclick=restart;
+$('#code').onclick=$('#copy').onclick=()=>copyText(current);
+$('#candidates').onclick=showCandidates;
+$('#editCode').onclick=changeCode;
+$$('.undo').forEach(b=>b.onclick=()=>{phase=0;undo()});
+$('#records').onclick=e=>{const el=e.target.closest('[data-row]');if(el)editRow(+el.dataset.row)};
+$('#manual').onclick=()=>editRow();
+$('#batch').onclick=()=>batch();
+$('#close').onclick=done;
+modal.addEventListener('click',e=>{
+  if(e.target===modal){
+    const box=modal.getBoundingClientRect();
+    if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)done();
+  }
+});
+modal.addEventListener('cancel',()=>{body.innerHTML='';foot.innerHTML=''});
+modal.addEventListener('close',()=>{if(modal.contains($('#toast')))document.body.append($('#toast'))});
+$$('.scanAction').forEach(b=>b.onclick=()=>$('#file').click());
+$('#file').onchange=e=>{const file=e.target.files[0];e.target.value='';readImage(file)};
+window.addEventListener('paste',e=>{
+  const image=Array.from(e.clipboardData?.items||[]).find(t=>t.type.startsWith('image/'));
+  if(image){e.preventDefault();readImage(image.getAsFile());return}
+  if(modal.open)return;
+  const raw=e.clipboardData?.getData('text/plain')?.trim()||'';
+  if(raw&&raw.length<900&&/^\d/.test(raw)){
+    if(okWord(raw,n)&&!$('#feedback').hidden){changeCode();$('.codeField').value=raw;$('.codeField').select()}
+    else if(raw.replace(/\D/g,'').length>=n+2)batch(raw);
+  }
+});
+const dropMask=$('.dragmask');
+window.addEventListener('dragover',e=>{
+  if(e.dataTransfer.types.includes('Files')){e.preventDefault();dropMask.hidden=modal.open}
+});
+window.addEventListener('dragleave',e=>{if(!e.relatedTarget)dropMask.hidden=true});
+window.addEventListener('dragend',()=>dropMask.hidden=true);
+window.addEventListener('drop',e=>{
+  e.preventDefault();dropMask.hidden=true;
+  if(e.dataTransfer.files.length)readImage(e.dataTransfer.files[0]);
+});
+window.addEventListener('keydown',e=>{
+  if(e.isComposing||e.repeat)return;
+  if(modal.open){
+    if(e.key==='Enter'&&e.target.tagName==='INPUT'&&$('#apply')&&!$('#apply').disabled){
+      e.preventDefault();$('#apply').click();
+    }
+    return;
+  }
+  if(((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z')||e.key==='Backspace'){e.preventDefault();phase=0;undo();return}
+  if(e.metaKey||e.ctrlKey||e.altKey||$('#feedback').hidden)return;
+  if(e.key==='Escape'&&(chosen[0]!==null||chosen[1]!==null)){
+    e.preventDefault();phase=0;pairReset();paintPicks();return;
+  }
+  if(/^[0-4]$/.test(e.key)&&+e.key<=n){
+    e.preventDefault();
+    const index=chosen[0]!==null&&chosen[1]===null?1:chosen[0]===null&&chosen[1]!==null?0:phase;
+    phase=1-index;
+    pick(index,+e.key,false);
+  }
+});
+render();
+</script>
+</body>
+</html>
